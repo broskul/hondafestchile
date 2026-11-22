@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const { preserveEnrollmentReceipt, findEnrollmentReceipt } = require("./lib/enrollmentReceipt");
 const dotenv = require("dotenv");
 dotenv.config();
 if (!/^(1|true|yes)$/i.test(String(process.env.HFC_SKIP_LOCAL_ENV || ""))) {
@@ -2779,6 +2780,7 @@ async function completeOrderProfileFromExistingData(orderId) {
     order.requiresPilotInfo = orderItemsRequirePilotInfo(items, state);
     order.enrollmentCompletedAt = order.enrollmentCompletedAt || now;
     order.enrollmentCompletedBy = "backoffice_existing_profile";
+    preserveEnrollmentReceipt(order);
     order.enrollmentTokenConsumedAt = now;
     order.enrollmentTokenStatus = "consumed";
     order.enrollmentToken = null;
@@ -4505,6 +4507,7 @@ async function completeEnrollmentProfile(req, orderId) {
     const completedNow = !freshOrder.enrollmentCompletedAt;
     freshOrder.enrollmentCompletedAt = freshOrder.enrollmentCompletedAt || now;
     freshOrder.enrollmentCompletedBy = freshOrder.enrollmentCompletedBy || enrollmentAccessType || "token";
+    preserveEnrollmentReceipt(freshOrder);
     freshOrder.enrollmentTokenConsumedAt = freshOrder.enrollmentTokenConsumedAt || now;
     freshOrder.enrollmentTokenStatus = "consumed";
     freshOrder.enrollmentToken = null;
@@ -4823,7 +4826,18 @@ app.get("/api/enrollment/:token", async (req, res, next) => {
   try {
     const state = await readState();
     const order = findOrderByEnrollmentToken(state, req.params.token);
+    res.set("Cache-Control", "private, no-store");
+    res.set("Referrer-Policy", "no-referrer");
     if (!order) {
+      const completed = findEnrollmentReceipt(state, req.params.token);
+      if (completed && !orderIsCancelledOrRefunded(completed, state)) {
+        const issued = publicEnrollmentOrder({ state, order: completed, req, includeLinks: false });
+        res.json({ ok: true, readOnly: true, profileCompleted: true,
+          order: { id: completed.id, kind: completed.kind || "ticket", profileRequired: false },
+          tickets: issued.tickets.filter((ticket) => ["valid", "checked_in"].includes(ticket.status)),
+          specialPasses: issued.specialPasses.filter((pass) => pass.status === "valid") });
+        return;
+      }
       const error = new Error("Token de enrolamiento invalido");
       error.status = 404;
       throw error;

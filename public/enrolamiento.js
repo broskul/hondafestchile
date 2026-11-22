@@ -101,7 +101,7 @@
     content().innerHTML = `
       <p class="section-kicker">Listo</p>
       <h2>${isSpecialPass ? "Pase emitido" : "Entradas emitidas"}</h2>
-      <p class="form-note">También enviamos la confirmación al correo registrado.${isSpecialPass ? " Cada Pistón quedó asociado al RUT del titular." : ""}</p>
+      <p class="form-note">${data.readOnly ? "Tu enrolamiento ya fue completado. Estos son tus productos vigentes; conserva sus c\u00f3digos QR." : "Enrolamiento completado. Conserva tus c\u00f3digos QR."}${isSpecialPass ? " Cada Pistón quedó asociado al RUT del titular." : ""}</p>
       <div class="ticket-grid">
         ${issuedItems
           .map(
