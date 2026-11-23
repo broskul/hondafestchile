@@ -5859,6 +5859,12 @@ a:focus-visible {
   }
 }
 
+@media (max-width: 360px) {
+  .special-pass-page .special-pass-hero h1 {
+    font-size: 2.5rem;
+  }
+}
+
 /* Ticketera editorial: keeps the purchase journey focused on the selected day. */
 .ticketera-page {
   background: #f1f3ef;

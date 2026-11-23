@@ -1,5 +1,11 @@
 # Pases HFC 2026 y sorteo
 
+## Publicación informativa del 23 de noviembre de 2026
+
+- Carlos autorizó destacar el sorteo con «Gana un Automóvil Honda» y publicar la información disponible antes de completar la ficha del vehículo.
+- `/bases-sorteo-honda` reúne la fecha, el premio, la participación por Pistón válido y las reglas de asistencia y contacto. Identifica como pendientes la ficha, el cierre, la selección, el reclamo y la transferencia. La versión definitiva queda a cargo de la organización.
+- `/bases-sorteo` conserva el documento transaccional original de `upgrade-hfc-2026-v1` y su huella. Los enlaces promocionales apuntan a la versión informativa.
+
 ## Estrategia vigente
 
 La estrategia anterior de venta de boletos, números o packs con unidades de regalo queda reemplazada por un producto físico y operativo: **Pase HFC 2026**. El concepto comercial que lo presenta es **Upgrade de experiencia**.
@@ -20,7 +26,7 @@ No se presenta como “compra X y lleva Y”, no existen Pistones de regalo y no
 
 El Pase se materializa como un **lanyard con credencial impresa**, entregado en un porta credencial. Da acceso a experiencias y beneficios especiales el día del evento y participa en los sorteos mediante los Pistones asociados. El refresco es un beneficio secundario y no debe dominar la propuesta.
 
-La comunicación pública es **benefit-first**: `Accede a beneficios exclusivos y participa por el sorteo de un Honda`. No presentar el producto como la venta de probabilidades ni como `gana un auto y además recibe un refresco`.
+La campaña de la semana del sorteo destaca «Gana un Automóvil Honda». Los Pases conservan sus beneficios y cada Pistón válido representa una participación individual.
 
 La taxonomía pública vigente es estricta:
 

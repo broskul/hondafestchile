@@ -6157,6 +6157,7 @@ const pageRoutes = {
   "/ticketera": "ticketera.html",
   "/pases-especiales": "pases-especiales.html",
   "/bases-sorteo": "bases-sorteo.html",
+  "/bases-sorteo-honda": "bases-sorteo-honda.html",
   "/carrito": "carrito.html",
   "/mi-pit-lane": "mi-pit-lane.html",
   "/mis-compras": "mis-compras.html",

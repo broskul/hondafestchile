@@ -46,7 +46,7 @@ El usuario aprobo expresamente el mockup generado el 26 de agosto de 2026, con l
 - Producto: `Pase`. No usar `Pase de Jornada`, `Pase Especial` ni `Pase + Pistones` en la comunicacion publica.
 - Variantes: `Pase de 1 Piston`, `Pase de 3 Pistones`, `Pase de 5 Pistones`, `Pase de 7 Pistones` y `Pase de 9 Pistones`.
 - Unidad de nivel: `Pistones`. Cada Piston representa una posibilidad registrada en el sorteo, sujeta a las bases oficiales.
-- Mensaje comercial principal: `¡Ganate este Honda con tu Upgrade de experiencia! Mientras mas Pistones, mas posibilidades tienes de ganar.`
+- Desde el 23 de noviembre de 2026, la campana destaca `Gana un Automóvil Honda` en la portada y en Pases, con fecha del sorteo y enlace a las bases informativas.
 - Beneficio comun confirmado: cada Pase incluye un refresco extra durante la jornada.
 - Relacion de producto: la entrada habilita el ingreso; el Pase agrega credencial, experiencias, refresco y Pistones registrados.
 - Limite obligatorio: el Pase no reemplaza la entrada. Conservar `NO ES VALIDO COMO ENTRADA` en compra, enrolamiento, correo, Mi Pit Lane y validacion.
@@ -59,4 +59,5 @@ El usuario aprobo expresamente el mockup generado el 26 de agosto de 2026, con l
 - La campaña de Upgrade usa `public/assets/racing/hfc-upgrade-car-cinematic-v4.webp`: recreacion promocional del Honda real, con humo lateral, reflectores fuera de cuadro y tratamiento nocturno racing.
 - La imagen del premio es protagonista en portada y en `/pases-especiales`; la credencial aparece despues en `Lo que recibes` y no compite con el automovil.
 - Dentro de una pagina no se repite una imagen en secciones consecutivas. Evento, calendario, premio y credencial deben usar escenas o sujetos distintos.
-- La recreacion del Honda no acredita su estado documental. Las fotografias originales permanecen como referencia y la pagina de bases informa que la ficha del vehiculo sigue pendiente de publicacion por PyR Eventos.
+- Las imagenes son referenciales. La pagina de bases informativas separa los hechos confirmados de la ficha del vehiculo y las condiciones del sorteo pendientes de publicacion por la organizacion.
+- Proyecto de referencia en [Google Stitch](https://stitch.withgoogle.com/projects/5819539935216841040). Para este lote se reutilizan los componentes Racing y se adopta la separacion entre condiciones confirmadas y pendientes.
