@@ -1,5 +1,5 @@
 const SUPPORT_WHATSAPP_URL =
-  "https://wa.me/56972934950?text=Hola%20Honda%20Fest%20Chile%2C%20necesito%20ayuda%20con%20mi%20compra%20o%20entrada";
+  "https://wa.me/56975766596?text=Hola%20Pablo%2C%20necesito%20ayuda%20con%20mi%20compra%20o%20entrada";
 
 function emailButton(href, label, variant = "primary") {
   const background = variant === "dark" ? "#143b36" : "#d71920";
@@ -68,7 +68,7 @@ function orderItemsTable() {
 }
 
 function helpLine() {
-  return `<p style="color:#4c5563;font-size:14px;line-height:1.5;margin:18px 0 0;">Si tienes problemas con tu compra, entrada, QR o boleta, responde este correo o escribenos por WhatsApp: <a href="${SUPPORT_WHATSAPP_URL}" style="color:#143b36;font-weight:700;text-decoration:none;">+56 9 7293 4950</a>.</p>`;
+  return `<p style="color:#4c5563;font-size:14px;line-height:1.5;margin:18px 0 0;">Si tienes problemas con tu compra, entrada, QR o boleta, responde este correo o escribe a Pablo por WhatsApp: <a href="${SUPPORT_WHATSAPP_URL}" style="color:#143b36;font-weight:700;text-decoration:none;">+56 9 7576 6596</a>.</p>`;
 }
 
 const defaultEmailTemplates = [

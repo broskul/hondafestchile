@@ -28,10 +28,8 @@ Gestionar venta online de entradas para Japon Fest Chile y Honda Fest Chile con 
 
 ## Uso correcto de WhatsApp
 
-- Soporte de compra/entradas: `+56 9 7293 4950`. Usar para problemas de pago, orden, QR, boleta, reintento de pago, compra no finalizada o "no me llego la entrada".
-- Preguntas del evento: Pablo `+56 9 7576 6596`. Usar para horarios, ubicacion, programa, pilotos, foodtrucks, stands, participacion y cualquier duda operativa del evento.
-- Los botones transaccionales del carrito, emails de compra y recuperacion de pago deben ir al soporte de compra/entradas.
-- Los botones publicos de comunidad, participacion o preguntas generales del evento deben ir a Pablo.
+- Desde el 28 de noviembre de 2026, Pablo (`+56 9 7576 6596`) es el contacto único de WhatsApp para compras, entradas, pagos, QR, boletas y consultas del evento.
+- El carrito, las plantillas de correo del código y los accesos públicos conservan mensajes contextualizados y usan el mismo número.
 
 ## Honda Fest Chile 2026
 

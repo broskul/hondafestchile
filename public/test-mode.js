@@ -1,6 +1,6 @@
 (() => {
   const SUPPORT_WHATSAPP_URL =
-    "https://wa.me/56972934950?text=Hola%20Honda%20Fest%20Chile%2C%20necesito%20ayuda%20con%20mi%20compra%20o%20entrada";
+    "https://wa.me/56975766596?text=Hola%20Pablo%2C%20necesito%20ayuda%20con%20mi%20compra%20o%20entrada";
   const EVENT_WHATSAPP_URL = `https://wa.me/56975766596?text=${encodeURIComponent(
     "Hola Pablo, tengo una pregunta sobre el evento Honda Fest Chile."
   )}`;

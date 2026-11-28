@@ -2298,9 +2298,9 @@ function retryCheckoutUrl(order, req = null) {
 function supportWhatsappUrl(order = null) {
   const eventName = orderEventName(order);
   const message = order?.id
-    ? `Hola, necesito ayuda con mi compra o entrada ${eventName}. Orden ${order.id}.`
-    : `Hola, necesito ayuda con mi compra o entrada ${eventName}.`;
-  return `https://wa.me/56972934950?text=${encodeURIComponent(message)}`;
+    ? `Hola Pablo, necesito ayuda con mi compra o entrada ${eventName}. Orden ${order.id}.`
+    : `Hola Pablo, necesito ayuda con mi compra o entrada ${eventName}.`;
+  return `https://wa.me/56975766596?text=${encodeURIComponent(message)}`;
 }
 
 function paymentModeForClient() {

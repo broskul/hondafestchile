@@ -5,7 +5,7 @@
 - Los llamados de Upgrade o de mejorar la experiencia llevan a `/pases-especiales#niveles`, nunca a WhatsApp.
 - `public/piston-storefront.js` agrega acceso visible a Comprar Pistones en navegacion, boton flotante y pie de las paginas de compradores. Ticketera y paginas sin promocion propia tienen una banda de Upgrade con el aviso de que el Pase no reemplaza la entrada.
 - El script se carga desde `public/test-mode.js`, compartido por las paginas. Su CSS esta aislado en `public/piston-storefront.css`; no modifica los precios ni el checkout.
-- WhatsApp conserva sus funciones separadas: soporte de compras y contacto del evento. El acceso de Pistones es un enlace interno de compra y no reemplaza la ayuda.
+- Pablo es el único contacto de WhatsApp para compras y consultas del evento. El acceso de Pistones sigue llevando a la compra dentro del sitio.
 - Los controles operativos de backoffice y validacion QR no reciben la promocion. Las llamadas de compra que el carrito renderiza mas tarde se corrigen tambien al activar el enlace.
 
 ## Incidente observado el 2026-10-29

@@ -791,7 +791,7 @@
     const supportEventName = orderEventNameForSupport(order);
     const whatsappUrl =
       data.whatsappUrl ||
-      `https://wa.me/56972934950?text=${encodeURIComponent(`Hola, necesito ayuda con mi compra o entrada ${supportEventName}. Orden ${order.id}.`)}`;
+      `https://wa.me/56975766596?text=${encodeURIComponent(`Hola Pablo, necesito ayuda con mi compra o entrada ${supportEventName}. Orden ${order.id}.`)}`;
     if (order.status === "payment_failed") {
       setStatus(
         statusElement,
