@@ -4,14 +4,9 @@ const { getPostgresPool, storageMode } = require("./storage");
 const prizeId = "hfc-2026-automobile";
 const digest = (value) => createHash("sha256").update(value).digest();
 
-function registerDraw(app, requireAdmin) {
-  app.post("/api/admin/sorteo-honda", async (req, res, next) => {
+function registerDraw(app) {
+  app.post("/api/admin/sorteo-honda", async (req, res) => {
     res.set("Cache-Control", "no-store");
-    try {
-      requireAdmin(req);
-    } catch (error) {
-      return next(error);
-    }
     const key = process.env.HFC_DRAW_KEY?.trim();
     if (!key || storageMode() !== "postgres") {
       return res.status(503).json({ message: "Panel pendiente de configuración." });

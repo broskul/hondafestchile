@@ -6182,7 +6182,7 @@ app.post("/api/webhooks/mercadopago", async (req, res, next) => {
   }
 });
 
-require("./lib/draw").registerDraw(app, requireAdmin);
+require("./lib/draw").registerDraw(app);
 
 const pageRoutes = {
   "/ticketera": "ticketera.html",

@@ -1,11 +1,6 @@
 const form = document.querySelector("#draw");
 const status = document.querySelector("#draw-status");
 const run = form.querySelector('[value="execute"]');
-try {
-  form.elements.admin.value = localStorage.getItem("hfc_admin_token") || "";
-} catch {
-  // The operator can enter the token manually.
-}
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -19,7 +14,7 @@ form.addEventListener("submit", async (event) => {
   try {
     const response = await fetch("/api/admin/sorteo-honda", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-admin-token": form.elements.admin.value },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ key: form.elements.key.value, execute })
     });
     const result = await response.json();
