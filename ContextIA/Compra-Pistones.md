@@ -1,5 +1,11 @@
 # Compra de Pistones y accesos publicos
 
+## Checkout y recompra (2026-11-29)
+
+- Un cliente que ya tiene cuenta puede comprar otro Pase sin iniciar sesion si usa el mismo RUT y correo principal. La compra se asocia al titular sin cambiar sus datos ni entregar acceso a compras anteriores.
+- El navegador recibe un token temporal para el pedido nuevo. La sesion de Mi Pit Lane sigue siendo independiente. Los RUT y correos incompatibles no permiten asociar pedidos a otra cuenta.
+- Tras observar HTTP 503 intermitentes en la conexion con Postgres, el checkout de Pistones deja de pedir el catalogo general al abrir el Brick. No reintenta POST automaticamente y muestra un mensaje en espanol ante fallas de conexion.
+
 ## Alcance vigente
 
 - Los llamados de Upgrade o de mejorar la experiencia llevan a `/pases-especiales#niveles`, nunca a WhatsApp.

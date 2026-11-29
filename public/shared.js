@@ -51,6 +51,11 @@
     return availability.pricing || priceBreakdownFromNet(availability.netPrice ?? inferNetPriceFromGross(availability.price || 0));
   }
 
+  function savePassCheckoutAccess(data) {
+    if (!data.order?.id || !data.checkoutToken) return;
+    sessionStorage.setItem(`hfc_pass_checkout:${data.order.id}`, data.checkoutToken);
+  }
+
   async function api(path, options = {}) {
     const headers = {
       "Content-Type": "application/json",
@@ -60,6 +65,9 @@
     if (accountToken && !headers.Authorization) {
       headers.Authorization = `Bearer ${accountToken}`;
     }
+    const orderId = /^\/api\/orders\/([\w-]+)(?:\/|\?|$)/.exec(path)?.[1];
+    const checkoutToken = orderId ? sessionStorage.getItem(`hfc_pass_checkout:${orderId}`) : null;
+    if (checkoutToken) headers["x-checkout-token"] = checkoutToken;
 
     const response = await fetch(path, {
       ...options,
@@ -68,7 +76,9 @@
 
     const data = await response.json().catch(() => ({}));
     if (!response.ok || data.ok === false) {
-      throw new Error(data.message || "No se pudo completar la accion");
+      const error = new Error(data.message || "No se pudo completar la accion");
+      error.status = response.status;
+      throw error;
     }
     return data;
   }
@@ -671,8 +681,10 @@
 
   async function renderInternalPayment(statusElement, data) {
     const order = data.order;
-    const catalog = await getCatalog();
-    const publicKey = data.mercadoPagoPublicKey || catalog.integrations?.mercadoPagoPublicKey;
+    const integrations = data.mercadoPagoPublicKey && typeof data.testMode === "boolean"
+      ? null
+      : (await getCatalog()).integrations;
+    const publicKey = data.mercadoPagoPublicKey || integrations?.mercadoPagoPublicKey;
     if (!order || !publicKey) {
       setStatus(statusElement, "Mercado Pago no esta listo para pago interno.", true);
       return;
@@ -681,12 +693,12 @@
     await destroyMercadoPagoBrick();
     const containerId = `cardPaymentBrick_${order.id}`;
     const feedbackId = `cardPaymentFeedback_${order.id}`;
-    const testModeNotice = catalog.integrations?.testMode
+    const testModeNotice = ((data.testMode ?? integrations?.testMode) || /^TEST-/i.test(publicKey))
       ? `<div class="payment-test-warning"><strong>Pago de prueba.</strong> No se emitiran compras reales en este ambiente.</div>`
       : "";
     setStatus(
       statusElement,
-      `<strong>Cuenta asociada.</strong><br />Paga aqui mismo con tarjeta. Si Mercado Pago pide RUT, sera solo para procesar el pago.
+      `<strong>Orden registrada.</strong><br />Paga aqui mismo con tarjeta. Si Mercado Pago pide RUT, sera solo para procesar el pago.
       ${testModeNotice}
       <div class="internal-payment-shell">
         <div id="${containerId}" class="mp-card-brick"></div>
@@ -978,6 +990,7 @@
     renderInternalPayment,
     renderOrderResult,
     saveAccountSession,
+    savePassCheckoutAccess,
     setStatus,
     toast
   };

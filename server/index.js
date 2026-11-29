@@ -1349,6 +1349,12 @@ function authorizeOrderAccess(req, state, order) {
   if (adminAuthorized(req)) return { type: "admin" };
   const session = currentSessionFromRequest(req, state, "account");
   if (session && session.userId === order?.userId) return { type: "account", session };
+  const checkoutToken = String(req.headers["x-checkout-token"] || "");
+  if (checkoutToken && order?.kind === "special_pass" && state.sessions.some((candidate) =>
+    candidate.type === "special_pass_checkout" && candidate.orderId === order.id &&
+    candidate.userId === order.userId && Date.parse(candidate.expiresAt) > Date.now() &&
+    safeEqualString(candidate.token, checkoutToken)
+  )) return { type: "checkout" };
   const enrollmentToken = String(
     req.body?.enrollmentToken || req.query?.enrollmentToken || req.headers["x-enrollment-token"] || ""
   ).trim();
@@ -1552,12 +1558,29 @@ function checkoutIdentityFromBody(body = {}, fallbackUser = null, options = {}) 
   };
 }
 
-function upsertCheckoutUser(state, identity, body = {}, sessionUser = null) {
+function upsertCheckoutUser(state, identity, body = {}, sessionUser = null, options = {}) {
   const now = new Date().toISOString();
   const rutOwner = findUserByRut(state, identity.rut);
   const emailOwner = findUserByEmail(state, identity.email);
   const contactOwner = findUserByRutContact(state, identity.rut, identity.phone);
   const existingIdentity = rutOwner || emailOwner || contactOwner;
+
+  // A matching guest can buy another Pass, but cannot change the account or sign in.
+  if (!sessionUser && options.allowPassRepurchase) {
+    const matched = state.users.filter((candidate) =>
+      cleanRut(candidate.rut) === identity.normalizedRut ||
+      [candidate.email, ...(candidate.emailAliases || [])].some((email) => normalizeEmail(email) === identity.email)
+    );
+    const holder = matched[0];
+    if (matched.length === 1 && cleanRut(holder.rut) === identity.normalizedRut && normalizeEmail(holder.email) === identity.email) {
+      return holder;
+    }
+    if (matched.length) {
+      const error = new Error("El RUT y el correo no coinciden con los datos del titular. Revisa los datos o ingresa a Mi Pit Lane.");
+      error.status = 409;
+      throw error;
+    }
+  }
 
   // A RUT, email address or phone number is an identifier, not proof of
   // account ownership. Anonymous checkout must never adopt an existing user or
@@ -3536,15 +3559,13 @@ app.post("/api/special-passes/orders", async (req, res, next) => {
     const sessionUser = accountUserFromRequest(req, initialState);
     requireString(req.body, "name", "Nombre del titular");
     const identity = checkoutIdentityFromBody(req.body, sessionUser, { rutOptional: false });
-    const user = await updateState((state) => {
+    const freshUser = await updateState((state) => {
       const freshSessionUser = sessionUser
         ? state.users.find((candidate) => candidate.id === sessionUser.id) || null
         : null;
-      return upsertCheckoutUser(state, identity, req.body, freshSessionUser);
+      return upsertCheckoutUser(state, identity, req.body, freshSessionUser, { allowPassRepurchase: true });
     });
 
-    const state = await readState();
-    const freshUser = state.users.find((candidate) => candidate.id === user.id);
     const items = [
       {
         id: id("passline"),
@@ -3573,15 +3594,23 @@ app.post("/api/special-passes/orders", async (req, res, next) => {
       req,
       user: freshUser,
       items,
-      state,
+      state: initialState,
       kind: "special_pass",
       returnPath: "/pases-especiales",
       acceptedAt,
       specialPassAcceptance: rulesAcceptance
     });
-    const accountSession = createAccountSessionRecord(freshUser);
+    const checkoutSession = {
+      id: id("session"),
+      token: secureToken("checkout"),
+      type: "special_pass_checkout",
+      userId: freshUser.id,
+      orderId: order.id,
+      createdAt: acceptedAt,
+      expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString()
+    };
     await updateState((nextState) => {
-      nextState.sessions.push(accountSession);
+      nextState.sessions.push(checkoutSession);
       nextState.audit.push({
         id: id("audit"),
         type: "special_pass_not_entry_notice_accepted",
@@ -3605,10 +3634,10 @@ app.post("/api/special-passes/orders", async (req, res, next) => {
     res.status(201).json({
       ok: true,
       order: publicOrder(order),
-      user: publicUser(freshUser),
-      accountToken: accountSession.token,
+      checkoutToken: checkoutSession.token,
       checkoutUrl: preference.checkoutUrl,
       paymentMode: preference.mode,
+      testMode: Boolean(mercadoPagoRuntimeStatus(req).sandbox),
       mercadoPagoPublicKey: mercadoPagoInternalCheckoutEnabled() ? mercadoPagoPublicKey() : null
     });
   } catch (error) {
@@ -4075,9 +4104,9 @@ app.get("/api/orders/:orderId", async (req, res, next) => {
       res.status(404).json({ ok: false, message: "Orden no encontrada" });
       return;
     }
-    authorizeOrderAccess(req, state, order);
+    const access = authorizeOrderAccess(req, state, order);
 
-    res.json({ ok: true, order: publicOrder(order), user: publicUser(user), tickets, specialPasses, invoice });
+    res.json({ ok: true, order: publicOrder(order), user: access.type === "checkout" ? null : publicUser(user), tickets, specialPasses, invoice });
   } catch (error) {
     next(error);
   }
@@ -4104,7 +4133,7 @@ app.post("/api/orders/:orderId/checkout-return", async (req, res, next) => {
       res.status(404).json({ ok: false, message: "Orden no encontrada" });
       return;
     }
-    authorizeOrderAccess(req, state, order);
+    const access = authorizeOrderAccess(req, state, order);
 
     if (order.status !== "paid" && checkoutReturnIsFailed(normalizedStatus)) {
       await updateOrderPaymentStatus(order.id, {
@@ -4145,14 +4174,14 @@ app.post("/api/orders/:orderId/checkout-return", async (req, res, next) => {
     res.json({
       ok: true,
       order: publicOrder(order),
-      user: publicUser(user),
+      user: access.type === "checkout" ? null : publicUser(user),
       tickets,
       specialPasses,
       invoice,
       retryUrl: retryCheckoutUrl(order, req),
       whatsappUrl: supportWhatsappUrl(order),
       paymentReturnStatus: normalizedStatus,
-      ...(order?.status === "paid" && order?.profileRequired ? enrollmentLinks(order, req) : {})
+      ...(access.type !== "checkout" && order?.status === "paid" && order?.profileRequired ? enrollmentLinks(order, req) : {})
     });
   } catch (error) {
     next(error);
@@ -4177,7 +4206,7 @@ app.post("/api/orders/:orderId/sync-payment", async (req, res, next) => {
       error.status = 404;
       throw error;
     }
-    authorizeOrderAccess(req, accessState, accessOrder);
+    const access = authorizeOrderAccess(req, accessState, accessOrder);
 
     const payment = await getPayment(paymentId);
     if (String(payment.external_reference || "") !== String(req.params.orderId)) {
@@ -4206,7 +4235,7 @@ app.post("/api/orders/:orderId/sync-payment", async (req, res, next) => {
     res.json({
       ok: true,
       order: publicOrder(order),
-      user: publicUser(user),
+      user: access.type === "checkout" ? null : publicUser(user),
       tickets,
       specialPasses,
       invoice,
@@ -4215,7 +4244,7 @@ app.post("/api/orders/:orderId/sync-payment", async (req, res, next) => {
         status: payment.status,
         statusDetail: payment.status_detail
       },
-      ...(order?.profileRequired ? enrollmentLinks(order, req) : {})
+      ...(access.type !== "checkout" && order?.profileRequired ? enrollmentLinks(order, req) : {})
     });
   } catch (error) {
     next(error);
@@ -4241,7 +4270,7 @@ app.post("/api/orders/:orderId/pay", async (req, res, next) => {
       error.status = 404;
       throw error;
     }
-    authorizeOrderAccess(req, state, order);
+    const access = authorizeOrderAccess(req, state, order);
 
     if (order.status === "paid") {
       const tickets = state.tickets
@@ -4252,11 +4281,11 @@ app.post("/api/orders/:orderId/pay", async (req, res, next) => {
       res.json({
         ok: true,
         order: publicOrder(order),
-        user: publicUser(user),
+        user: access.type === "checkout" ? null : publicUser(user),
         tickets,
         specialPasses,
         invoice,
-        ...(order.profileRequired ? enrollmentLinks(order, req) : {})
+        ...(access.type !== "checkout" && order.profileRequired ? enrollmentLinks(order, req) : {})
       });
       return;
     }
@@ -4287,7 +4316,7 @@ app.post("/api/orders/:orderId/pay", async (req, res, next) => {
       res.json({
         ok: true,
         order: publicOrder(result.order),
-        user: publicUser(result.user),
+        user: access.type === "checkout" ? null : publicUser(result.user),
         tickets: result.tickets.map((ticket) => publicTicket(ticket, req)),
         specialPasses: (result.specialPasses || []).map((pass) => publicSpecialPass(pass, req)),
         invoice: result.invoice,
@@ -4296,7 +4325,7 @@ app.post("/api/orders/:orderId/pay", async (req, res, next) => {
           status: payment.status,
           statusDetail: payment.status_detail
         },
-        ...(result.order.profileRequired ? enrollmentLinks(result.order, req) : {})
+        ...(access.type !== "checkout" && result.order.profileRequired ? enrollmentLinks(result.order, req) : {})
       });
       return;
     }
@@ -4310,7 +4339,7 @@ app.post("/api/orders/:orderId/pay", async (req, res, next) => {
     res.json({
       ok: true,
       order: publicOrder(result.order),
-      user: publicUser(currentUser),
+      user: access.type === "checkout" ? null : publicUser(currentUser),
       tickets: [],
       specialPasses: [],
       invoice: null,

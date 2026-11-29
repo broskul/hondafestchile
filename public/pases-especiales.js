@@ -97,7 +97,7 @@
   }
 
   async function handleCreatedOrder(data, status) {
-    if (data.accountToken || data.user) HFC.saveAccountSession({ token: data.accountToken, user: data.user });
+    HFC.savePassCheckoutAccess(data);
     if (data.paymentMode === "mercadopago_api") {
       await HFC.renderInternalPayment(status, data);
       return;
@@ -152,7 +152,14 @@
         const data = await HFC.api("/api/special-passes/orders", { method: "POST", body: JSON.stringify(payload) });
         await handleCreatedOrder(data, status);
       } catch (error) {
-        HFC.setStatus(status, error.message, true);
+        const actionError = error.status >= 400 && error.status < 500 && ![408, 429].includes(error.status);
+        HFC.setStatus(
+          status,
+          actionError
+            ? escapeHtml(error.message)
+            : "No pudimos abrir el pago en este momento. Espera unos segundos y vuelve a intentarlo. Si ya ingresaste tu tarjeta, revisa el estado en Mercado Pago antes de volver a pagar.",
+          true
+        );
       } finally {
         submit.disabled = false;
       }

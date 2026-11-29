@@ -103,7 +103,9 @@ async function main() {
     assert.ok(created.order.specialPassRulesAcceptedAt);
     assert.equal(created.order.specialPassRulesVersion, "upgrade-hfc-2026-v1");
     assert.ok(created.order.specialPassPrivacyAcceptedAt);
-    const accountHeaders = { Authorization: `Bearer ${created.accountToken}` };
+    assert.equal(created.accountToken, undefined);
+    assert.ok(created.checkoutToken);
+    const checkoutHeaders = { "x-checkout-token": created.checkoutToken };
 
     await assert.rejects(
       request(base, "/api/special-passes/orders", {
@@ -128,16 +130,14 @@ async function main() {
       (error) => error.status === 401
     );
     const securedOrder = (
-      await request(base, `/api/orders/${encodeURIComponent(created.order.id)}`, { headers: accountHeaders })
+      await request(base, `/api/orders/${encodeURIComponent(created.order.id)}`, { headers: checkoutHeaders })
     ).data;
-    assert.equal(securedOrder.user.rut, "12.345.678-5");
-    assert.equal(securedOrder.user.email, "qa.pase@example.com");
-    assert.equal(securedOrder.user.name, "QA Pase HFC");
+    assert.equal(securedOrder.user, null);
 
     const paid = (
       await request(base, `/api/orders/${encodeURIComponent(created.order.id)}/simulate-payment`, {
         method: "POST",
-        headers: accountHeaders,
+        headers: checkoutHeaders,
         body: "{}"
       })
     ).data;
@@ -156,6 +156,39 @@ async function main() {
     assert.ok(persistedPass.pistons.every((piston) => piston.onsiteEligible === false));
     assert.ok(persistedPass.privacyAcceptedAt);
     assert.equal(persistedPass.privacyTermsHash, SPECIAL_PASS_PRIVACY_SHA256);
+
+    const repurchase = (await request(base, "/api/special-passes/orders", {
+      method: "POST",
+      body: JSON.stringify({
+        levelId: "piston-5",
+        name: "Nombre ingresado en recompra",
+        rut: "123456785",
+        email: "QA.PASE@example.com",
+        phone: "+56 9 1111 9999",
+        termsAccepted: true,
+        rulesAccepted: true,
+        rulesVersion: "upgrade-hfc-2026-v1",
+        notEntryAccepted: true
+      })
+    })).data;
+    assert.notEqual(repurchase.order.id, created.order.id);
+    assert.equal(repurchase.accountToken, undefined);
+    const repurchaseHeaders = { "x-checkout-token": repurchase.checkoutToken };
+    await assert.rejects(request(base, `/api/orders/${created.order.id}`, { headers: repurchaseHeaders }), { status: 401 });
+    await assert.rejects(request(base, "/api/account/pit-lane", {
+      headers: { Authorization: `Bearer ${repurchase.checkoutToken}` }
+    }), { status: 401 });
+    const repaid = (await request(base, `/api/orders/${repurchase.order.id}/simulate-payment`, {
+      method: "POST", headers: repurchaseHeaders, body: "{}"
+    })).data;
+    assert.equal(repaid.order.status, "paid");
+    assert.equal(repaid.specialPasses.length, 1);
+    assert.notEqual(repaid.specialPasses[0].code, code);
+    const afterRepurchase = JSON.parse(fs.readFileSync(path.join(tempDir, "app-state.json"), "utf8"));
+    const buyer = afterRepurchase.users.find((user) => user.email === "qa.pase@example.com");
+    assert.equal(buyer.name, "QA Pase HFC");
+    assert.equal(buyer.phone, "+56 9 5555 1234");
+    assert.equal(afterRepurchase.orders.find((order) => order.id === repurchase.order.id).userId, buyer.id);
 
     const lookup = (
       await request(base, "/api/special-passes/validate", {
@@ -226,7 +259,7 @@ async function main() {
     assert.equal(accessRequest.token, undefined, "El token de cuenta nunca debe devolverse al pedir acceso");
     const persistedAfterAccessRequest = JSON.parse(fs.readFileSync(path.join(tempDir, "app-state.json"), "utf8"));
     const emailedSession = persistedAfterAccessRequest.sessions
-      .filter((session) => session.type === "account" && session.userId === created.user.id)
+      .filter((session) => session.type === "account" && session.userId === buyer.id)
       .sort((left, right) => String(right.createdAt).localeCompare(String(left.createdAt)))[0];
     assert.ok(emailedSession?.token);
     const purchasesWithEmailedToken = (
@@ -236,6 +269,7 @@ async function main() {
     ).data;
     assert.equal(purchasesWithEmailedToken.user.rut, "12.345.678-5");
     assert.ok(purchasesWithEmailedToken.orders.some((order) => order.id === created.order.id));
+    assert.ok(purchasesWithEmailedToken.orders.some((order) => order.id === repurchase.order.id));
 
     const repeated = (
       await request(base, "/api/special-passes/validate", {
@@ -249,8 +283,8 @@ async function main() {
     const summary = (
       await request(base, "/api/backoffice/summary", { headers: operatorHeaders })
     ).data;
-    assert.equal(summary.summary.specialPasses, 1);
-    assert.equal(summary.summary.pistonsIssued, 5);
+    assert.equal(summary.summary.specialPasses, 2);
+    assert.equal(summary.summary.pistonsIssued, 10);
     assert.equal(summary.summary.pickedUpSpecialPasses, 1);
     assert.equal(summary.summary.checkedInSpecialPasses, 1);
 
@@ -258,7 +292,7 @@ async function main() {
       await request(base, "/api/backoffice/special-passes/export.csv", { headers: operatorHeaders })
     ).data;
     assert.match(csv, /codigo_piston/);
-    assert.equal(csv.split(/\r?\n/).length, 6);
+    assert.equal(csv.split(/\r?\n/).length, 11);
 
     console.log("Pases Especiales: flujo de compra, enrolamiento, emisión, retiro, acceso y exportación verificado.");
   } finally {
