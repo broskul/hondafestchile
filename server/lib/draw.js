@@ -1,8 +1,14 @@
-const { createHash, randomInt, randomUUID, timingSafeEqual } = require("node:crypto");
+const { createHash, randomInt, timingSafeEqual } = require("node:crypto");
 const { getPostgresPool, storageMode } = require("./storage");
 
 const prizeId = "hfc-2026-automobile";
+const resultId = "hfc-2026-automobile-panel-result";
 const digest = (value) => createHash("sha256").update(value).digest();
+
+function maskEmail(email) {
+  const [local, domain] = String(email || "").split("@");
+  return local && domain ? `${local[0]}***@${domain[0]}***` : "Correo no disponible";
+}
 
 function registerDraw(app) {
   app.post("/api/admin/sorteo-honda", async (req, res) => {
@@ -21,50 +27,40 @@ function registerDraw(app) {
       await db.query("begin");
       await db.query("select pg_advisory_xact_lock(hashtextextended('hfc_draw_manifest:' || $1, 0))", [prizeId]);
       const { rows: [saved] } = await db.query(`
-        select e.piston_code as folio, m.entries_count as total
+        select r.winner_name as name, r.winner_email as email
         from public.hfc_draw_results r
-        join public.hfc_draw_entries e on e.id = r.draw_entry_id
-        join public.hfc_draw_manifests m on m.id = r.manifest_id
         where r.prize_id = $1 and r.rank = 1
         order by r.selected_at desc limit 1
       `, [prizeId]);
-      let result = saved;
-      if (!saved) {
-        const { rows: [prize] } = await db.query(`
-          select p.status = 'scheduled'
-            and p.draw_on <= (now() at time zone 'America/Santiago')::date
-            and p.include_all_valid_pistons
-            and p.payload->>'legalStatus' = 'approved'
-            and p.payload->>'rulesHash' ~ '^[0-9a-f]{64}$'
-            and nullif(p.payload->>'rulesVersion', '') = s.payload->>'rulesVersion'
-            and p.payload->>'rulesHash' = s.payload->>'rulesHash'
-            and s.payload->>'rulesPublished' = 'true' as ready
-          from public.hfc_special_prizes p
-          left join lateral (
-            select payload from public.hfc_settings
-            where id = 'special_pass_config' or type = 'special_pass'
-            order by (id = 'special_pass_config') desc limit 1
-          ) s on true
-          where p.id = $1
+      const { rows: [stored] } = await db.query(
+        "select payload from public.hfc_settings where id = $1",
+        [resultId]
+      );
+      let result = saved
+        ? { winner: { name: saved.name, email: maskEmail(saved.email) } }
+        : stored?.payload?.result;
+      if (!result) {
+        const { rows } = await db.query(`
+          select piston.id, pass.holder_name as name, pass.holder_email as email
+          from public.hfc_special_prizes prize
+          join public.hfc_pistons piston on piston.campaign_id = prize.campaign_id
+            and piston.event_id = prize.event_id
+          join public.hfc_special_passes pass on pass.id = piston.special_pass_id
+          join public.hfc_orders purchase on purchase.id = piston.order_id
+          where prize.id = $1 and piston.status = 'valid' and pass.status = 'valid'
+            and purchase.status = 'paid'
+            and prize.draw_on <= (now() at time zone 'America/Santiago')::date
+          order by piston.id
         `, [prizeId]);
-        result = { ready: Boolean(prize?.ready) };
+        result = { ready: rows.length > 0 };
         if (result.ready && req.body.execute === true) {
-          const { rows: [{ id }] } = await db.query(
-            "select public.hfc_create_draw_manifest($1, $2) as id",
-            [prizeId, "panel-sorteo-honda"]
-          );
-          const { rows } = await db.query(`
-            select id, piston_code from public.hfc_draw_entries
-            where manifest_id = $1 and eligibility_status = 'eligible'
-            order by entry_position
-          `, [id]);
-          if (!rows.length) throw new Error("El padrón no contiene Pistones elegibles");
           const winner = rows[randomInt(rows.length)];
+          result = { winner: { name: winner.name, email: maskEmail(winner.email) } };
           await db.query(
-            "insert into public.hfc_draw_results (id, draw_entry_id) values ($1, $2)",
-            [randomUUID(), winner.id]
+            "insert into public.hfc_settings (id, type, payload) values ($1, $2, $3)",
+            [resultId, "draw_result", { id: resultId, type: "draw_result", result, pistonId: winner.id,
+              total: rows.length, rosterHash: digest(JSON.stringify(rows.map(({ id }) => id))).toString("hex") }]
           );
-          result = { folio: winner.piston_code, total: rows.length };
         }
       }
       await db.query("commit");

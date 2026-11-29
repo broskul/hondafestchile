@@ -2,8 +2,8 @@
 
 ## Panel operativo
 
-- `/sorteo` usa únicamente la clave de servidor `HFC_DRAW_KEY`. Muestra sólo el folio ganador y el total.
-- El resultado se registra una vez en Supabase, con selección aleatoria criptográfica sobre el padrón sellado. El operador confirma el cierre del padrón. Se conservan las validaciones de fecha y bases aprobadas del premio.
+- `/sorteo` usa únicamente la clave de servidor `HFC_DRAW_KEY`. Muestra solo el nombre y el correo censurado.
+- Por instrucción de Carlos, este panel no depende del estado de aprobación de las bases. Selecciona un Pistón válido de un Pase válido y pagado de la campaña y fecha previstas. El operador confirma el cierre del padrón. Guarda una sola selección con el ID de Pistón, total y hash de los IDs del padrón en Supabase. No cambia el estado de las bases.
 - [Referencia Stitch](https://stitch.withgoogle.com/projects/5819539935216841040).
 
 ## Publicación informativa del 23 de noviembre de 2026

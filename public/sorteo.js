@@ -20,11 +20,11 @@ form.addEventListener("submit", async (event) => {
     const result = await response.json();
     if (!response.ok) throw new Error(result.message);
     run.hidden = !result.ready;
-    status.textContent = result.folio
-      ? `Folio ganador: ${result.folio}. Pistones participantes: ${result.total}.`
+    status.textContent = result.winner
+      ? `${result.winner.name || "Nombre no disponible"} · ${result.winner.email}`
       : result.ready
         ? "Sorteo habilitado. Verifica que el padrón esté cerrado antes de ejecutar."
-        : "Sorteo bloqueado. Verifica la fecha y la aprobación de las bases del premio.";
+        : "El sorteo requiere Pistones válidos y que haya llegado la fecha del evento.";
   } catch (error) {
     status.textContent = error.message || "No se pudo consultar el sorteo.";
   } finally {
