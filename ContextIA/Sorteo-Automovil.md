@@ -1,5 +1,11 @@
 # Pases HFC 2026 y sorteo
 
+## Panel operativo
+
+- `/sorteo` usa el token del Backoffice y la clave de servidor `HFC_DRAW_KEY`. Muestra sólo el folio ganador y el total.
+- El resultado se registra una vez en Supabase, con selección aleatoria criptográfica sobre el padrón sellado. El operador confirma el cierre del padrón. Se conservan las validaciones de fecha y bases aprobadas del premio.
+- [Referencia Stitch](https://stitch.withgoogle.com/projects/5819539935216841040).
+
 ## Publicación informativa del 23 de noviembre de 2026
 
 - Carlos autorizó destacar el sorteo con «Gana un Automóvil Honda» y publicar la información disponible antes de completar la ficha del vehículo.

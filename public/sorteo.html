@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Sorteo Honda | Honda Fest Chile</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>#draw button[hidden] { display: none; }</style>
+</head>
+<body>
+  <main class="section">
+    <h1>Sorteo Honda</h1>
+    <form id="draw">
+      <p><label>Token de Backoffice <input name="admin" type="password" required></label></p>
+      <p><label>Clave del sorteo <input name="key" type="password" required></label></p>
+      <button class="button ghost" type="submit">Consultar estado</button>
+      <button class="button primary" type="submit" value="execute" hidden>Ejecutar sorteo</button>
+    </form>
+    <p id="draw-status" role="status"></p>
+  </main>
+  <script src="/sorteo.js" defer></script>
+</body>
+</html>
