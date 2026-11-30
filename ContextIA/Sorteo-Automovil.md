@@ -5,6 +5,7 @@
 - `/sorteo` usa únicamente la clave de servidor `HFC_DRAW_KEY`. Muestra solo el nombre y el correo censurado.
 - Por instrucción de Carlos, este panel no depende del estado de aprobación de las bases. Selecciona un Pistón válido de un Pase válido y pagado de la campaña y fecha previstas. El operador confirma el cierre del padrón. Guarda una sola selección con el ID de Pistón, total y hash de los IDs del padrón en Supabase. No cambia el estado de las bases.
 - [Referencia Stitch](https://stitch.withgoogle.com/projects/5819539935216841040).
+- Pablo Millán decide cuándo ejecutar el sorteo. Su WhatsApp público de consultas se agregó a `/bases-sorteo-honda`, conservando la versión transaccional de `/bases-sorteo`.
 
 ## Publicación informativa del 23 de noviembre de 2026
 
