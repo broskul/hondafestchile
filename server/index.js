@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const { preserveEnrollmentReceipt, findEnrollmentReceipt } = require("./lib/enrollmentReceipt");
+const { registerSaturdayRefunds } = require("./lib/saturdayRefunds");
 const dotenv = require("dotenv");
 dotenv.config();
 if (!/^(1|true|yes)$/i.test(String(process.env.HFC_SKIP_LOCAL_ENV || ""))) {
@@ -31,6 +32,7 @@ const {
   createCardPayment,
   createPreference,
   getPayment,
+  getPaymentRefunds,
   mercadoPagoConfigured,
   mercadoPagoInternalCheckoutEnabled,
   mercadoPagoPublicKey,
@@ -6183,6 +6185,12 @@ app.post("/api/webhooks/mercadopago", async (req, res, next) => {
 });
 
 require("./lib/draw").registerDraw(app);
+registerSaturdayRefunds(app, { readState, updateState, requireAdmin, baseUrl, getPayment, getPaymentRefunds, sendMail });
+
+app.get("/compensacion", (req, res) => {
+  res.set("Cache-Control", "private, no-store").set("Referrer-Policy", "no-referrer");
+  res.sendFile(path.join(process.cwd(), "public", "compensacion.html"));
+});
 
 const pageRoutes = {
   "/ticketera": "ticketera.html",

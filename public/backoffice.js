@@ -759,6 +759,54 @@ function tabButton(id, label) {
   return `<button class="admin-tab${activeTab === id ? " active" : ""}" type="button" data-admin-tab="${id}">${label}</button>`;
 }
 
+async function loadSaturdayRefunds() {
+  const panel = HFC.$("#saturdayRefunds");
+  if (!panel) return;
+  const path = "/api/backoffice/compensacion/sabado";
+  const labels = { offered: "Invitada", requested: "Solicitada", review: "En revisión",
+    refunded: "Reembolsada", unavailable: "Requiere revisión" };
+  try {
+    const data = await adminApi(path);
+    if (!panel.isConnected) return;
+    const rows = data.orders.filter((row) => row.request?.folio);
+    panel.innerHTML = rows.length ? rows.map(({ orderId, request, mailStatus }) => {
+      const id = escapeHtml(orderId);
+      const pending = ["requested", "review"].includes(request.status);
+      return `<form class="ticket-panel form-grid" data-refund-order="${id}">
+        <p class="full"><strong>${escapeHtml(request.folio)}</strong> · ${id}<br>
+          ${request.quantity} entradas · ${HFC.formatCurrency(request.amount)} · ${labels[request.status]}</p>
+        ${mailStatus ? `<p class="full">Correo: ${escapeHtml({ accepted: "aceptado", attempting: "pendiente de conciliar", no_address: "sin correo", unconfirmed: "no confirmado" }[mailStatus])}</p>` : ""}
+        ${pending ? `<button class="button secondary" type="button" data-refund-review>Marcar en revisión</button>
+          <label>Referencia de reembolso <input name="refundId" required inputmode="numeric" pattern="[0-9]+"></label>
+          <button class="button primary" type="submit">Verificar y notificar</button>` : ""}
+        <div class="status-box full" data-refund-status hidden></div>
+      </form>`;
+    }).join("") : "<p>No hay solicitudes registradas.</p>";
+    for (const form of panel.querySelectorAll("[data-refund-order]")) {
+      const act = async (action, body) => {
+        const buttons = [...form.querySelectorAll("button")];
+        buttons.forEach((button) => { button.disabled = true; });
+        try {
+          await adminApi(`${path}/${encodeURIComponent(form.dataset.refundOrder)}/${action}`, {
+            method: "POST", body: JSON.stringify(body)
+          });
+          await loadSaturdayRefunds();
+        } catch (error) {
+          HFC.setStatus(form.querySelector("[data-refund-status]"), escapeHtml(error.message), true);
+          buttons.forEach((button) => { button.disabled = false; });
+        }
+      };
+      form.querySelector("[data-refund-review]")?.addEventListener("click", () => act("revision", {}));
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        act("verificar", { refundId: form.elements.refundId.value });
+      });
+    }
+  } catch (error) {
+    panel.textContent = error.message;
+  }
+}
+
 function renderBackoffice(data) {
   backofficeData = data;
   const content = HFC.$("#adminContent");
@@ -776,6 +824,7 @@ function renderBackoffice(data) {
       ${tabButton("email", "Correos")}
       ${tabButton("templates", "Plantillas")}
       ${tabButton("orders", "Ventas")}
+      ${tabButton("refunds", "Reembolsos")}
       ${tabButton("tickets", "QR")}
     </div>
     <div class="admin-tab-panel">
@@ -790,6 +839,7 @@ function renderBackoffice(data) {
           email: renderEmailTools(data),
           templates: renderTemplates(data),
           orders: renderOrders(data),
+          refunds: '<h2>Reembolsos · Sábado Drag Day</h2><div id="saturdayRefunds" aria-live="polite">Cargando solicitudes…</div>',
           tickets: renderTickets(data)
         }[activeTab] || renderBi(data)
       }
@@ -797,6 +847,7 @@ function renderBackoffice(data) {
   `;
 
   attachBackofficeEvents();
+  if (activeTab === "refunds") loadSaturdayRefunds();
 }
 
 async function loadBackoffice() {

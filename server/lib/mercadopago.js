@@ -151,7 +151,7 @@ async function createPreference({ req, order, user, event, ticketType }) {
   };
 }
 
-async function getPayment(paymentId) {
+async function readPaymentResource(paymentId, suffix) {
   const accessToken = mercadoPagoCheckoutProPrimary()
     ? mercadoPagoCheckoutProAccessToken()
     : mercadoPagoApiAccessToken() || mercadoPagoCheckoutProAccessToken();
@@ -159,7 +159,7 @@ async function getPayment(paymentId) {
     throw new Error("Mercado Pago no esta configurado");
   }
 
-  const response = await fetch(`${MERCADOPAGO_API_BASE}/v1/payments/${paymentId}`, {
+  const response = await fetch(`${MERCADOPAGO_API_BASE}/v1/payments/${encodeURIComponent(paymentId)}${suffix}`, {
     headers: {
       Authorization: `Bearer ${accessToken}`
     }
@@ -173,6 +173,9 @@ async function getPayment(paymentId) {
 
   return payload;
 }
+
+const getPayment = (paymentId) => readPaymentResource(paymentId, "");
+const getPaymentRefunds = (paymentId) => readPaymentResource(paymentId, "/refunds");
 
 function definedObject(value) {
   if (Array.isArray(value)) {
@@ -386,6 +389,7 @@ module.exports = {
   createCardPayment,
   createPreference,
   getPayment,
+  getPaymentRefunds,
   mercadoPagoConfigured,
   mercadoPagoInternalCheckoutEnabled,
   mercadoPagoPublicKey,

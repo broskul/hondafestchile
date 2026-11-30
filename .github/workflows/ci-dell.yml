@@ -35,3 +35,5 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Check JavaScript syntax
         run: npm run check
+      - name: Check Saturday refund requests
+        run: node scripts/check-saturday-refunds.js

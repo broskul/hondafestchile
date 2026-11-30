@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <meta name="referrer" content="no-referrer">
+    <title>Solicitar reembolso | Honda Fest Chile</title>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/compensacion.css">
+    <script defer src="/compensacion.js"></script>
+  </head>
+  <body class="refund-page">
+    <header class="refund-brand">
+      <img src="/logo-hfc.avif" alt="" width="72" height="48">
+      <strong>Honda Fest Chile</strong>
+    </header>
+    <main class="refund-main">
+      <p class="section-kicker">Sábado Drag Day · 28/11/2026</p>
+      <h1>Solicitar reembolso</h1>
+      <p id="refund-status" role="status">Buscando tu solicitud…</p>
+      <dl id="refund-details" hidden>
+        <div><dt>Entradas del sábado</dt><dd id="refund-quantity"></dd></div>
+        <div><dt>Monto</dt><dd id="refund-amount"></dd></div>
+        <div id="refund-folio-row" hidden><dt>Folio</dt><dd id="refund-folio"></dd></div>
+        <div id="refund-reference-row" hidden><dt>Referencia Mercado Pago</dt><dd id="refund-reference"></dd></div>
+      </dl>
+      <button type="button" class="button primary" id="refund-confirm" hidden>Confirmar solicitud</button>
+    </main>
+  </body>
+</html>
