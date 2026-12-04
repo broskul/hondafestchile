@@ -66,7 +66,7 @@
     const specialPassNotice = isSpecialPass
       ? `
         <div class="not-entry-inline">NO ES VÁLIDO COMO ENTRADA</div>
-        <p class="form-note">El Pase y cada uno de sus Pistones quedarán asociados al RUT del titular. El sorteo del Honda se realizará presencialmente el 29 de noviembre de 2026 y no exige que el titular esté presente; si gana, será contactado por correo y teléfono. Para usar beneficios y optar a otros premios presenciales necesita entrada válida y check-in.</p>
+        <p class="form-note">El Pase y cada uno de sus Pistones quedarán asociados al RUT del titular. El sorteo del Honda se realizará el 25 de diciembre de 2026 y no exige que el titular esté presente; si gana, será contactado por correo y teléfono. Para usar beneficios y optar a otros premios presenciales necesita entrada válida y check-in.</p>
       `
       : "";
     return `

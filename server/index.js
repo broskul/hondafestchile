@@ -499,8 +499,9 @@ function hfcSpecialPassDateCorrection(config) {
     ...config,
     eventDate: "2026-11-29",
     eventDateLabel: "29 de noviembre de 2026",
-    drawDate: "2026-11-29",
-    drawDateLabel: "29 de noviembre de 2026"
+    drawDate: "2026-12-25",
+    drawDateLabel: "25 de diciembre de 2026",
+    drawMode: "Modalidad por confirmar"
   };
   return {
     specialPass: corrected,
@@ -508,7 +509,8 @@ function hfcSpecialPassDateCorrection(config) {
       corrected.eventDate !== config.eventDate ||
       corrected.eventDateLabel !== config.eventDateLabel ||
       corrected.drawDate !== config.drawDate ||
-      corrected.drawDateLabel !== config.drawDateLabel
+      corrected.drawDateLabel !== config.drawDateLabel ||
+      corrected.drawMode !== config.drawMode
   };
 }
 
