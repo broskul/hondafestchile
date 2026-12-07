@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const { registerMerch } = require("./lib/merch");
 const { preserveEnrollmentReceipt, findEnrollmentReceipt } = require("./lib/enrollmentReceipt");
 const { registerSaturdayRefunds } = require("./lib/saturdayRefunds");
 const dotenv = require("dotenv");
@@ -38,7 +39,8 @@ const {
   mercadoPagoPublicKey,
   mercadoPagoRuntimeStatus,
   parseWebhookNotification,
-  verifyWebhookSignature
+  verifyWebhookSignature,
+  verifyMerchCollector
 } = require("./lib/mercadopago");
 const {
   automaticInvoiceIssuanceEnabled,
@@ -49,6 +51,7 @@ const {
 const { cleanRut, formatRut, validateRut } = require("./lib/rut");
 const {
   checkoutStorageReady,
+  getPostgresPool,
   lastSupabaseWarning,
   readState,
   specialPassStorageReady,
@@ -6132,10 +6135,26 @@ app.post("/api/backoffice/orders/:orderId/resend", async (req, res, next) => {
   }
 });
 
-app.post("/api/webhooks/mercadopago", async (req, res, next) => {
+const merch = registerMerch(app, {
+  getPool: () => storageMode() === "postgres" ? getPostgresPool() : null,
+  createPreference,
+  verifyMerchant: verifyMerchCollector,
+  requireAdmin,
+  paymentSetup(req, { forWebhook = false } = {}) {
+    const collector = String(process.env.HFC_MERCH_MP_COLLECTOR_ID || "").trim();
+    const status = mercadoPagoRuntimeStatus(req);
+    const publicBase = String(process.env.PUBLIC_BASE_URL || "").trim();
+    const ready = status.merchAccessTokenConfigured && status.webhookSignatureConfigured &&
+      (forWebhook || (/^https:\/\/[^/\s]+\/?$/i.test(publicBase) && !status.sandbox));
+    return ready && /^\d+$/.test(collector) ? collector : null;
+  }
+});
+
+app.post(["/api/webhooks/mercadopago", "/api/webhooks/mercadopago/merch"], async (req, res, next) => {
+  const merchOnly = req.path.endsWith("/merch");
   try {
     const signature = verifyWebhookSignature(req);
-    if (!signature.valid) {
+    if (!signature.valid || (merchOnly && !signature.checked)) {
       res.status(401).json({ ok: false, message: signature.reason || "Webhook no autorizado" });
       return;
     }
@@ -6147,9 +6166,19 @@ app.post("/api/webhooks/mercadopago", async (req, res, next) => {
       return;
     }
 
-    const payment = await getPayment(paymentId);
+    const payment = await getPayment(paymentId, { activeOnly: merchOnly });
     if (!payment.external_reference) {
       res.json({ ok: true, ignored: true, reason: "missing_external_reference" });
+      return;
+    }
+
+    if (await merch.reconcile(payment, req)) {
+      res.json({ ok: true });
+      return;
+    }
+
+    if (merchOnly) {
+      res.json({ ok: true, ignored: true });
       return;
     }
 
@@ -6195,6 +6224,8 @@ app.get("/compensacion", (req, res) => {
 });
 
 const pageRoutes = {
+  "/tienda": "merch.html",
+  "/backoffice-hfc/merch": "merch-admin.html",
   "/ticketera": "ticketera.html",
   "/pases-especiales": "pases-especiales.html",
   "/bases-sorteo": "bases-sorteo.html",

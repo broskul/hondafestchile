@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Backoffice Merch | Honda Fest Chile</title>
+  <link rel="stylesheet" href="/merch.css">
+  <script defer src="/merch-common.js"></script>
+  <script defer src="/merch-admin.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/backoffice-hfc"><img src="/logo-hfc.avif" alt="" width="66" height="45"><strong>HONDA FEST<span> CHILE</span></strong></a>
+    <nav aria-label="Navegación"><a href="/backoffice-hfc">Backoffice</a><a href="/tienda">Ver tienda</a></nav>
+  </header>
+  <main class="wrap block admin">
+    <p class="eyebrow">BACKOFFICE</p>
+    <h1>Merchandising</h1>
+    <form id="login" class="panel login">
+      <label>Contraseña de backoffice<input name="token" type="password" autocomplete="current-password" required></label>
+      <button class="primary" type="submit">Entrar</button>
+    </form>
+    <p id="adminStatus" role="status"></p>
+    <div id="workspace" hidden>
+      <div class="toolbar">
+        <nav class="filters" aria-label="Secciones del backoffice">
+          <button class="outline" type="button" data-tab="products" aria-pressed="true">Productos</button>
+          <button class="outline" type="button" data-tab="orders" aria-pressed="false">Pedidos</button>
+          <button class="outline" type="button" data-tab="dispatch" aria-pressed="false">Despacho</button>
+        </nav>
+        <div class="actions"><button class="outline" id="refresh" type="button">Actualizar</button><button class="outline" id="logout" type="button">Salir</button></div>
+      </div>
+      <section id="products" class="panel">
+        <div class="section-head"><h2>Productos</h2><button class="primary" id="newProduct" type="button">Nuevo producto</button></div>
+        <label class="search">Buscar por nombre, SKU o categoría<input id="search" type="search"></label>
+        <div class="table-scroll">
+          <table><thead><tr><th>Producto</th><th>SKU</th><th>Talla / variante</th><th>Precio</th><th>Stock</th><th>Publicación</th><th>Acción</th></tr></thead><tbody id="productRows"></tbody></table>
+        </div>
+      </section>
+      <section id="orders" class="panel" hidden>
+        <div class="section-head"><h2>Pedidos</h2><label>Estado<select id="orderFilter"><option value="">Todos</option></select></label></div>
+        <div class="table-scroll"><table><thead><tr><th>Pedido</th><th>Cliente</th><th>Estado</th><th>Total</th><th>Seguimiento</th><th>Acción</th></tr></thead><tbody id="orderRows"></tbody></table></div>
+        <div class="toolbar pager" aria-label="Páginas de pedidos">
+          <button class="outline" id="prevOrders" type="button" disabled>Anterior</button>
+          <span id="orderPage" aria-live="polite"></span>
+          <button class="outline" id="nextOrders" type="button" disabled>Siguiente</button>
+        </div>
+      </section>
+      <section id="dispatch" class="panel" hidden>
+        <h2>Despacho y ventas</h2>
+        <p>Entrega estimada de 3 a 6 días hábiles vía Blue Express. Crea el envío en Blue Express y guarda el código desde el pedido.</p>
+        <p id="paymentReady"></p>
+        <form id="settings" class="settings">
+          <label>Tarifa fija de despacho (CLP)<input name="shipping" type="number" min="0" max="100000" step="1"></label>
+          <label class="check"><input name="salesOpen" type="checkbox"> Permitir pagos para el catálogo publicado</label>
+          <button class="primary" type="submit">Guardar configuración</button>
+        </form>
+      </section>
+    </div>
+  </main>
+  <footer class="wrap footer"><a href="/tienda">Tienda Honda Fest Chile</a><button class="outline" type="button" data-theme-open>Vista previa del tema</button></footer>
+
+  <dialog id="productDialog" class="drawer" aria-labelledby="productTitle">
+    <div class="dialog-head"><h2 id="productTitle">Producto</h2><button class="outline" type="button" data-close>Cerrar</button></div>
+    <form id="productForm">
+      <div class="fields">
+        <label>Nombre<input name="name" maxlength="100" required></label>
+        <label>SKU<input name="sku" maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{0,39}" required></label>
+        <label>Categoría<input name="category" maxlength="50" required></label>
+        <label>Talla o variante<input name="variant" maxlength="50" placeholder="Ej. M o Negro"></label>
+        <label>Precio final (CLP)<input name="price" type="number" min="1" max="10000000" required></label>
+        <label>Stock disponible<input name="stock" type="number" min="0" max="100000" required></label>
+      </div>
+      <label>Descripción<textarea name="description" maxlength="800" rows="4"></textarea></label>
+      <label>Foto del producto<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <p id="photoStatus">JPG, PNG o WebP. Hasta 650 KB.</p>
+      <label class="check" id="removePhoto" hidden><input name="removePhoto" type="checkbox"> Quitar foto actual</label>
+      <label class="check"><input name="published" type="checkbox"> Publicar en la tienda</label>
+      <button class="primary wide" type="submit">Guardar producto</button>
+      <p role="status" id="productStatus"></p>
+    </form>
+  </dialog>
+
+  <dialog id="manageDialog" class="drawer" aria-labelledby="manageTitle">
+    <div class="dialog-head"><h2 id="manageTitle">Pedido</h2><button class="outline" type="button" data-close>Cerrar</button></div>
+    <div id="orderDetails"></div>
+    <form id="manageForm" hidden>
+      <label id="trackingField" hidden>Código Blue Express<input name="tracking" maxlength="40"></label>
+      <button class="primary wide" type="submit"></button>
+    </form>
+    <p id="manageStatus" role="status"></p>
+  </dialog>
+</body>
+</html>

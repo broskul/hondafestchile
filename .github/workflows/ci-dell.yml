@@ -37,3 +37,5 @@ jobs:
         run: npm run check
       - name: Check Saturday refund requests
         run: node scripts/check-saturday-refunds.js
+      - name: Check merchandise checkout and fulfillment
+        run: node scripts/check-merch.js

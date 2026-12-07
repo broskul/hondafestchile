@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Tienda de merchandising de Honda Fest Chile. Despachos vía Blue Express.">
+  <title>Tienda | Honda Fest Chile</title>
+  <link rel="stylesheet" href="/merch.css">
+  <script defer src="/merch-common.js"></script>
+  <script defer src="/merch-shop.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/" aria-label="Honda Fest Chile"><img src="/logo-hfc.avif" alt="" width="66" height="45"><strong>HONDA FEST<span> CHILE</span></strong></a>
+    <nav aria-label="Tienda">
+      <a href="#coleccion">Colección</a>
+      <a href="#entregas">Entregas</a>
+      <button class="outline" id="openCart" type="button">Carrito <span id="cartCount">0</span></button>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="wrap hero-content">
+        <p class="eyebrow">HONDA FEST CHILE</p>
+        <h1>MERCH<br>OFICIAL</h1>
+        <a class="button primary" href="#coleccion">Ver colección</a>
+      </div>
+    </section>
+    <section class="wrap block" id="coleccion">
+      <div class="section-head"><h2>Colección</h2><div class="filters" id="filters" aria-label="Categorías"></div></div>
+      <p id="catalogStatus" role="status">Cargando colección…</p>
+      <div id="catalog" class="products"></div>
+    </section>
+    <section class="delivery">
+      <div class="wrap block" id="entregas">
+        <p class="eyebrow">DESPACHOS</p>
+        <h2>Entregas vía Blue Express</h2>
+        <p>Entrega estimada de <strong>3 a 6 días hábiles</strong> desde la confirmación del pago. Revisa la tarifa de despacho antes de pagar.</p>
+        <p>Cuando despachemos tu pedido, podrás consultar el código de seguimiento en el enlace de tu pedido. Si tienes dudas sobre tu entrega, contacta a <a href="https://wa.me/56975766596">Ventas Honda Fest</a>.</p>
+        <a href="https://www.blue.cl/" target="_blank" rel="noopener">Ir al seguimiento de Blue Express ↗</a>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap footer"><a href="/">Honda Fest Chile</a><button class="outline" type="button" data-theme-open>Vista previa del tema</button></footer>
+
+  <dialog id="cart" class="drawer" aria-labelledby="cartTitle">
+    <div class="dialog-head"><h2 id="cartTitle">Tu carrito</h2><button class="outline" type="button" data-close aria-label="Cerrar carrito">Cerrar</button></div>
+    <div id="cartItems"></div>
+    <form id="checkout" hidden>
+      <h3>Datos de entrega</h3>
+      <div class="fields">
+        <label>Nombre completo<input name="name" maxlength="100" autocomplete="name" required></label>
+        <label>Correo<input name="email" type="email" maxlength="150" autocomplete="email" required></label>
+        <label>Teléfono<input name="phone" type="tel" maxlength="24" autocomplete="tel" required></label>
+        <label>Región<input name="region" maxlength="80" autocomplete="address-level1" required></label>
+        <label>Comuna<input name="district" maxlength="80" autocomplete="address-level2" required></label>
+        <label>Dirección y número<input name="address" maxlength="180" autocomplete="street-address" required></label>
+      </div>
+      <dl class="totals">
+        <div><dt>Subtotal</dt><dd id="subtotal"></dd></div>
+        <div><dt>Blue Express</dt><dd id="shipping"></dd></div>
+        <div><dt>Total</dt><dd id="total"></dd></div>
+      </dl>
+      <label class="check"><input name="acceptedDelivery" type="checkbox" required> Confirmo mi dirección y la entrega estimada de 3 a 6 días hábiles vía Blue Express.</label>
+      <button class="primary wide" id="pay" type="submit">Pagar con Mercado Pago</button>
+    </form>
+    <p id="cartStatus" role="status"></p>
+  </dialog>
+
+  <dialog id="orderDialog" aria-labelledby="orderTitle">
+    <div class="dialog-head"><h2 id="orderTitle">Estado del pedido</h2><button class="outline" type="button" data-close>Cerrar</button></div>
+    <p id="orderStatus" role="status"></p>
+    <p id="orderTotal"></p>
+    <p id="orderTracking" hidden></p>
+    <p id="orderBookmark" hidden>Guarda el enlace de esta página para consultar el despacho.</p>
+    <button class="outline" id="refreshOrder" type="button">Actualizar estado</button>
+    <a class="button primary" id="retryCheckout" hidden>Volver a Mercado Pago</a>
+  </dialog>
+</body>
+</html>

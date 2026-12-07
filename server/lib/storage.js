@@ -668,6 +668,7 @@ async function verifyCheckoutStorage() {
 module.exports = {
   getPostgresPool,
   checkoutStorageReady,
+  getPostgresPool,
   lastSupabaseWarning: storageWarning,
   readState,
   specialPassStorageReady,
