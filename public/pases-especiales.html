@@ -6,6 +6,8 @@
     <title>Upgrade de experiencia y Pases HFC 2026 | Honda Fest Chile</title>
     <meta name="description" content="Gana un Automóvil Honda en el sorteo del viernes 25 de diciembre de 2026. Cada Pistón válido cuenta como una participación. El Pase se compra por separado de la entrada." />
     <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/promo-video.css" />
+    <script defer src="/promo-video.js"></script>
     <script defer src="/test-mode.js"></script>
     <script defer src="/shared.js?v=20261129-checkout"></script>
     <script defer src="/pases-especiales.js?v=20261129-checkout"></script>
@@ -15,6 +17,7 @@
       <a class="brand" href="/"><span class="brand-mark"><img src="/logo-hfc.avif" alt="" width="72" height="48" /></span><span><strong>Honda Fest Chile</strong><small>Upgrade de experiencia</small></span></a>
       <nav class="main-nav" aria-label="Upgrade de experiencia">
         <a href="#niveles">Pases</a>
+        <a href="/fotos">Fotos 2026</a>
         <a href="#que-es">Qué es</a>
         <a href="#beneficios">Experiencia</a>
         <a href="/bases-sorteo-honda">Bases del sorteo</a>
@@ -47,6 +50,7 @@
             </div>
             <div class="special-pass-actions">
               <a class="button primary" href="#niveles">Elegir mi Pase</a>
+              <button class="button ghost" type="button" data-promo-video-trigger>Ver video del Honda</button>
               <a class="button ghost" href="/bases-sorteo-honda">Ver bases del sorteo</a>
             </div>
             <div class="not-entry-banner"><strong>EL PASE NO REEMPLAZA TU ENTRADA</strong><span>Necesitas una entrada HFC válida para ingresar al recinto.</span></div>
@@ -98,6 +102,15 @@
           <h2>Tu Pase, tu credencial, tus Pistones.</h2>
           <p>Su QR permite enrolar al titular, retirar el lanyard y validar experiencias. Cada Pistón queda asociado al RUT informado para mantener trazabilidad individual en los sorteos.</p>
           <div id="commonBenefitList" class="benefit-check-list"></div>
+          <div class="promo-archive">
+            <button type="button" data-promo-video-trigger aria-label="Reproducir video del Honda">
+              <img src="/assets/sorteo-auto/ej8-poster.webp" loading="lazy" alt="Honda rojo del sorteo" width="90" height="160" />
+            </button>
+            <div>
+              <button type="button" class="button primary" data-promo-video-trigger>Ver video del Honda</button>
+              <a href="/assets/sorteo-auto/RIFA-HFC26-web-v1.mp4" target="_blank" rel="noopener">Ver video anterior</a>
+            </div>
+          </div>
         </div>
         <div class="special-pass-credential-card">
           <img src="/assets/pases-especiales/pase-especial-hero.png" alt="Lanyard sencillo con credencial impresa dentro de un porta credencial transparente" loading="lazy" />

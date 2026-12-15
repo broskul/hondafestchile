@@ -1,5 +1,9 @@
 # Pagos
 
+## Originales fotográficos · 2026-12-15
+
+Ver [Compra-Fotos](Compra-Fotos.md). La galería no requiere pagos. El checkout de fotos queda cerrado hasta verificación real. Usa precio servidor de $1.000 CLP por JPEG, token activo, retorno a `/fotos` y webhook firmado independiente. No crea entradas ni Pistones y no modifica la elección del token de la ticketera. El flujo de fotos no emite DTE todavía.
+
 ## Objetivo
 
 Crear ordenes de ticketera y conectar el checkout con Mercado Pago.

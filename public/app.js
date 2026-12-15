@@ -136,6 +136,7 @@ function initRacingHero() {
   if (!stage || !canvas) return;
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const manualOnly = Boolean(stage.closest(".album-cover"));
   const canHover = window.matchMedia("(hover: hover) and (pointer: fine)");
   const narrowViewport = window.matchMedia("(max-width: 700px)");
   const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
@@ -394,7 +395,7 @@ function initRacingHero() {
 
   function maybeAutoPlayMobile() {
     if (
-      narrowViewport.matches &&
+      !manualOnly && narrowViewport.matches &&
       mobileVisible &&
       sequenceReady &&
       !mobileAutoPlayed &&
@@ -451,11 +452,11 @@ function initRacingHero() {
   }
 
   stage.addEventListener("pointerenter", () => {
-    if (canHover.matches && !reduceMotion.matches) playSequence();
+    if (!manualOnly && canHover.matches && !reduceMotion.matches) playSequence();
   });
   stage.addEventListener("pointerleave", () => resetSequence());
   stage.addEventListener("focusin", (event) => {
-    if (event.target === stage && canHover.matches && !reduceMotion.matches) playSequence();
+    if (!manualOnly && event.target === stage && canHover.matches && !reduceMotion.matches) playSequence();
   });
   stage.addEventListener("focusout", (event) => {
     if (!stage.contains(event.relatedTarget)) resetSequence();
@@ -502,7 +503,7 @@ function initRacingHero() {
   }
 
   const scheduleLoading = () => {
-    if (connection?.saveData && !canHover.matches) {
+    if (manualOnly || (connection?.saveData && !canHover.matches)) {
       stage.dataset.heroState = "waiting";
       if (toggle) toggle.disabled = false;
       return;

@@ -1,0 +1,97 @@
+.promo-video-dialog, .promo-archive {
+  --video-scrim: rgb(0 0 0 / 85%);
+  --video-text: var(--panel);
+  --video-font: Inter, system-ui, sans-serif;
+  font-family: var(--video-font);
+  color: var(--video-text);
+}
+
+.promo-video-dialog {
+  background: var(--racing-canvas);
+  width: min(440px, calc(100% - 28px), max(290px, (100dvh - 148px) * .5625));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--racing-line);
+  border-radius: 6px;
+}
+.promo-video-dialog::backdrop { background: var(--video-scrim); }
+body.promo-video-open { overflow: hidden; }
+.promo-video-dialog button, .promo-archive button { cursor: pointer; }
+.promo-video-dialog button[hidden] { display: none; }
+.promo-video-dialog-inner, .promo-video-stage { position: relative; }
+.promo-video-stage video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  max-height: max(145px, 100dvh - 158px);
+  object-fit: contain;
+}
+.promo-video-close, .promo-video-start, .promo-video-sound {
+  color: var(--video-text);
+  background: var(--video-scrim);
+  border: 1px solid var(--racing-line);
+  border-radius: 4px;
+  min-height: 42px;
+  padding-inline: 12px;
+}
+.promo-video-close {
+  position: absolute;
+  z-index: 1;
+  inset: 12px 12px auto auto;
+  font-size: 24px;
+  width: 42px;
+}
+.promo-video-start {
+  position: absolute;
+  width: max-content;
+  top: 52%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.promo-video-dialog-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  justify-content: space-between;
+}
+.promo-video-dialog-footer p, .promo-video-dialog-footer h2 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+.promo-video-dialog-footer p { font-size: 11px; color: var(--racing-cyan); }
+.promo-video-sound { font-size: 13px; }
+.promo-video-buy {
+  display: block;
+  padding: 12px;
+  margin: 0 14px 14px;
+  text-align: center;
+  background: var(--racing-red);
+  font-weight: 800;
+  text-decoration: none;
+}
+.promo-video-error { padding: 0 14px; }
+.promo-archive {
+  margin-top: 24px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 16px;
+  background: var(--racing-canvas-soft);
+}
+.promo-archive > button { background: transparent; padding: 0; border: 0; }
+.promo-archive img { display: block; width: 82px; height: auto; }
+.promo-archive a { display: block; margin-top: 16px; font-weight: 700; font-size: 14px; }
+.promo-archive .button { white-space: normal; }
+.special-pass-page .site-footer, .special-pass-page .site-footer > div { flex-wrap: wrap; }
+@media (max-width: 620px) {
+  .special-pass-page .site-footer { padding-bottom: 90px; }
+  .special-pass-page .site-footer > div { gap: 14px; }
+  .special-pass-page .special-pass-actions { flex-wrap: wrap; }
+  .special-pass-page .special-pass-actions .button { flex: 1 1 130px; }
+  .promo-archive { gap: 12px; padding: 12px; }
+  .promo-archive .button { padding-inline: 10px; }
+}

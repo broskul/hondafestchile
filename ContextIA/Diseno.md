@@ -13,7 +13,7 @@ Esta direccion fue formalizada el 26 de agosto de 2026 como el estilo predefinid
 - Titulares grandes, condensados y ligeramente inclinados; cuerpo sans serif limpio.
 - Navegacion compacta, precisa y operativa.
 - Overlays discretos de pista, vueltas, temperaturas, coordenadas y tiempos.
-- Calendario de eventos en una banda blanca inmediatamente visible bajo el hero.
+- En la edición postevento de diciembre de 2026, la portada destaca la foto 6 del álbum y cinco accesos a imágenes (tres en móvil). Las 73 muestras completas están en /fotos. Se mantiene el archivo de ediciones anteriores. La secuencia cinematográfica pasa a activación manual.
 - Botones rectangulares de radio bajo, con CTA rojo primario.
 - Logo oficial `public/logo-hfc.avif` en el header y aplicaciones de marca sobre vehiculos cuando corresponda.
 

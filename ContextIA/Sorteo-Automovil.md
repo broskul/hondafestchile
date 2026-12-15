@@ -1,5 +1,9 @@
 # Pases HFC 2026 y sorteo
 
+## Video público · 2026-12-15
+
+En portada y Pases, `promo-video.js` abre EJ8 con controles y sonido a petición. La apertura automática espera tres segundos una vez por sesión si no hay interacción, navegación directa a una sección, ahorro de datos o movimiento reducido. Elige HD a partir de 8 Mbps estimados; en conexiones lentas o desconocidas usa media. Un fallo de HD o espera de 3,2 s permite bajar a media. En `/pases-especiales#beneficios` está el video anterior. El panel operativo `/sorteo` no cambia.
+
 ## Panel operativo
 
 - `/sorteo` usa únicamente la clave de servidor `HFC_DRAW_KEY`. Muestra solo el nombre y el correo censurado.

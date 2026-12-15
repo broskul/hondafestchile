@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const { registerMerch } = require("./lib/merch");
+const { registerPhotoSales } = require("./lib/photoSales");
 const { preserveEnrollmentReceipt, findEnrollmentReceipt } = require("./lib/enrollmentReceipt");
 const { registerSaturdayRefunds } = require("./lib/saturdayRefunds");
 const dotenv = require("dotenv");
@@ -1246,9 +1247,13 @@ function r2SigningKey(secret, dateStamp) {
   return hmac(serviceKey, "aws4_request");
 }
 
-function signedR2Headers(method, key, payloadHash) {
-  const endpoint = String(process.env.CLOUDFLARE_S3_DEFAULT || process.env.CLOUDFLARE_S3_API || "").replace(/\/$/, "");
-  const bucket = process.env.cloudflare_s3_bucket || process.env.CLOUDFLARE_R2_BUCKET || process.env.R2_BUCKET_NAME;
+function signedR2Headers(method, key, payloadHash, config = {
+  endpoint: String(process.env.CLOUDFLARE_S3_DEFAULT || process.env.CLOUDFLARE_S3_API || "").replace(/\/$/, ""),
+  bucket: process.env.cloudflare_s3_bucket || process.env.CLOUDFLARE_R2_BUCKET || process.env.R2_BUCKET_NAME,
+  secret: process.env.CLOUDFLARE_S3_SECRET_ACCESS_KEY,
+  accessKeyId: process.env.CLOUDFLARE_S3_ACCESS_KEY_ID
+}) {
+  const { endpoint, bucket, secret, accessKeyId } = config;
   const url = new URL(`${endpoint}/${encodeURIComponent(bucket)}/${encodeR2Key(key)}`);
   const now = new Date();
   const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
@@ -1272,7 +1277,7 @@ function signedR2Headers(method, key, payloadHash) {
     crypto.createHash("sha256").update(canonicalRequest).digest("hex")
   ].join("\n");
   const signature = crypto
-    .createHmac("sha256", r2SigningKey(process.env.CLOUDFLARE_S3_SECRET_ACCESS_KEY, dateStamp))
+    .createHmac("sha256", r2SigningKey(secret, dateStamp))
     .update(stringToSign, "utf8")
     .digest("hex");
 
@@ -1280,7 +1285,7 @@ function signedR2Headers(method, key, payloadHash) {
     url: url.toString(),
     headers: {
       ...headers,
-      Authorization: `AWS4-HMAC-SHA256 Credential=${process.env.CLOUDFLARE_S3_ACCESS_KEY_ID}/${credentialScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`
+      Authorization: `AWS4-HMAC-SHA256 Credential=${accessKeyId}/${credentialScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`
     }
   };
 }
@@ -6135,6 +6140,34 @@ app.post("/api/backoffice/orders/:orderId/resend", async (req, res, next) => {
   }
 });
 
+const photoSales = registerPhotoSales(app, {
+  readState, updateState, requireCheckoutStorage, storageMode, createPreference,
+  getPayment: (paymentId) => getPayment(paymentId, { activeOnly: true }),
+  verifyMerchant: verifyMerchCollector,
+  mercadoPagoReady() {
+    const status = mercadoPagoRuntimeStatus();
+    return status.merchAccessTokenConfigured && status.webhookSignatureConfigured && !status.sandbox;
+  },
+  async downloadOriginal(config, photo) {
+    const hash = crypto.createHash("sha256").update("").digest("hex");
+    const signed = signedR2Headers("GET", `originals-private/${photo.id}.jpg`, hash, config);
+    try {
+      const response = await fetch(signed.url, {
+        headers: signed.headers, redirect: "error", signal: AbortSignal.timeout(12000)
+      });
+      if (!response.ok || photo.bytes > 4_000_000 ||
+        Number(response.headers.get("content-length")) !== photo.bytes ||
+        response.headers.get("content-encoding")) {
+        await response.body?.cancel();
+        return null;
+      }
+      return Buffer.from(await response.arrayBuffer());
+    } catch {
+      return null;
+    }
+  }
+});
+
 const merch = registerMerch(app, {
   getPool: () => storageMode() === "postgres" ? getPostgresPool() : null,
   createPreference,
@@ -6150,11 +6183,12 @@ const merch = registerMerch(app, {
   }
 });
 
-app.post(["/api/webhooks/mercadopago", "/api/webhooks/mercadopago/merch"], async (req, res, next) => {
+app.post(["/api/webhooks/mercadopago", "/api/webhooks/mercadopago/merch", "/api/webhooks/mercadopago/photos"], async (req, res, next) => {
   const merchOnly = req.path.endsWith("/merch");
+  const photosOnly = req.path.endsWith("/photos");
   try {
     const signature = verifyWebhookSignature(req);
-    if (!signature.valid || (merchOnly && !signature.checked)) {
+    if (!signature.valid || ((merchOnly || photosOnly) && !signature.checked)) {
       res.status(401).json({ ok: false, message: signature.reason || "Webhook no autorizado" });
       return;
     }
@@ -6166,7 +6200,12 @@ app.post(["/api/webhooks/mercadopago", "/api/webhooks/mercadopago/merch"], async
       return;
     }
 
-    const payment = await getPayment(paymentId, { activeOnly: merchOnly });
+    const payment = await getPayment(paymentId, { activeOnly: merchOnly || photosOnly });
+    if (photosOnly) {
+      const matched = await photoSales.reconcile(payment);
+      res.json({ ok: true, ignored: !matched });
+      return;
+    }
     if (!payment.external_reference) {
       res.json({ ok: true, ignored: true, reason: "missing_external_reference" });
       return;
@@ -6224,6 +6263,7 @@ app.get("/compensacion", (req, res) => {
 });
 
 const pageRoutes = {
+  "/fotos": "fotos.html",
   "/tienda": "merch.html",
   "/backoffice-hfc/merch": "merch-admin.html",
   "/ticketera": "ticketera.html",

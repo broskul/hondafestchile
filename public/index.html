@@ -3,26 +3,29 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Honda Fest Chile | Japon Fest Chile</title>
+    <title>Honda Fest Chile | Fotos de Huachalalume 2026</title>
     <meta
       name="description"
-      content="Honda Fest Chile vuelve el 28 y 29 de noviembre de 2026 al Autodromo Huachalalume, La Serena: Drag Day el sábado y Track Day el domingo."
+      content="Revive Honda Fest Chile 2026 en el Autódromo Huachalalume, La Serena. Explora las 73 fotos de pista, boxes y comunidad."
     />
     <link rel="canonical" href="https://www.hondafestchile.cl/" />
     <link rel="icon" href="/logo-hfc.avif" type="image/avif" />
     <meta property="og:title" content="Honda Fest Chile | Galeria" />
     <meta
       property="og:description"
-      content="Honda Fest Chile: Sábado Drag Day 28 de noviembre y Domingo Track Day 29 de noviembre de 2026 en el Autodromo Huachalalume, La Serena."
+      content="73 fotos de Honda Fest Chile en Huachalalume, La Serena."
     />
     <meta
       property="og:image"
-      content="https://www.hondafestchile.cl/assets/racing/hfc-hero-poster-1920.webp"
+      content="https://pub-a4778145aed5476ca3ad2d9e9ca35aa3.r2.dev/hfc-web/photos/huachalalume-2026/previews/huachalalume-2026-img_0072-f0bb4fb39e73.jpg"
     />
-    <link rel="preload" href="/assets/racing/hfc-hero-poster-2560.avif" as="image" type="image/avif" />
+    <link rel="preconnect" href="https://pub-a4778145aed5476ca3ad2d9e9ca35aa3.r2.dev" />
     <link rel="stylesheet" href="/styles.css" />
     <script defer src="/test-mode.js"></script>
+    <link rel="stylesheet" href="/fotos.css" />
+    <link rel="stylesheet" href="/promo-video.css" />
     <script defer src="/app.js"></script>
+    <script defer src="/promo-video.js"></script>
   </head>
   <body class="racing-site">
     <header class="site-header" id="top">
@@ -38,31 +41,22 @@
       <nav class="main-nav" aria-label="Principal">
         <a href="#eventos">Eventos</a>
         <a href="#experiencia">Experiencia</a>
-        <a href="#galerias">Galerias</a>
+        <a href="/fotos">Fotos 2026</a>
         <a href="/ticketera">Ticketera</a>
         <a href="/tienda">Tienda</a>
         <a href="/pases-especiales">Pases</a>
         <a href="/mi-pit-lane">Mi Pit Lane</a>
         <a href="#comunidad">Comunidad</a>
       </nav>
-      <a class="nav-cta" href="/ticketera">Comprar</a>
+      <a class="nav-cta" href="/fotos">Ver fotos</a>
     </header>
 
     <main>
-      <section class="hero hero-drive racing-hero" aria-labelledby="hero-title">
+      <section class="hero hero-drive racing-hero album-cover" aria-labelledby="hero-title">
         <div class="hero-stage" data-hero-stage tabindex="0">
           <picture class="hero-poster">
-            <source srcset="/assets/racing/hfc-hero-poster-2560.avif" type="image/avif" />
-            <img
-              class="hero-media"
-              src="/assets/racing/hfc-hero-poster-1920.webp"
-              alt="Honda preparado frente a la grilla de largada al atardecer"
-              title="Honda Fest Chile 2026"
-              width="1920"
-              height="1080"
-              fetchpriority="high"
-              decoding="async"
-            />
+            <img class="hero-media" src="https://pub-a4778145aed5476ca3ad2d9e9ca35aa3.r2.dev/hfc-web/photos/huachalalume-2026/previews/huachalalume-2026-img_0072-f0bb4fb39e73.jpg"
+              alt="Honda rojo y blanco de competición en la pista de Huachalalume" width="1620" height="1080" fetchpriority="high" />
           </picture>
           <video
             class="hero-motion-video"
@@ -92,53 +86,25 @@
             disabled
           ><span aria-hidden="true">&#9654;</span></button>
 
-          <nav class="hero-quick-menu" aria-label="Accesos destacados">
-            <a href="/ticketera">Tickets</a>
-            <a href="/pases-especiales">Pases</a>
-            <a href="#galerias">Galerias</a>
-            <a href="#comunidad">Comunidad</a>
-          </nav>
-
           <div class="hero-content">
-            <p class="eyebrow"><span>Fecha doble</span> 28 y 29 de noviembre de 2026</p>
+            <p class="eyebrow"><span>Álbum oficial</span> La Serena · 2026</p>
             <h1 id="hero-title">Honda Fest <span>Chile</span></h1>
-            <p class="hero-copy">
-              La cultura Honda vuelve a pista. Dos jornadas de velocidad, exhibicion, clubes y comunidad en el
-              Autodromo Huachalalume.
-            </p>
-            <div class="hero-race-data" aria-label="Datos del evento">
-              <span><small>Fecha</small><strong>28–29 NOV</strong></span>
-              <span><small>Circuito</small><strong>Huachalalume</strong></span>
-              <span><small>Ciudad</small><strong>La Serena</strong></span>
-            </div>
+            <p class="album-circuit">Huachalalume</p>
             <div class="hero-actions">
-              <a class="button primary" href="/ticketera">Comprar entradas</a>
-              <a class="button ghost" href="/pases-especiales">Mejorar experiencia</a>
+              <a class="button primary" href="/fotos">Ver las 73 fotos</a>
+              <button class="button ghost" type="button" data-promo-video-trigger>Video del sorteo</button>
             </div>
           </div>
-
-          <div class="hero-motion-hint" aria-hidden="true"><span></span> Pasa sobre la pista para activar movimiento</div>
         </div>
       </section>
 
-      <section class="race-calendar-band" aria-label="Proxima fecha confirmada">
-        <img
-          class="race-calendar-engine"
-          src="/assets/racing/hfc-calendar-engine-v2.webp"
-          alt=""
-          width="1448"
-          height="1086"
-          loading="lazy"
-        />
-        <div class="race-calendar-index"><span>01</span><small>Fecha doble</small></div>
-        <div class="race-calendar-date"><strong>28–29</strong><span>Noviembre<br />2026</span></div>
-        <div class="race-calendar-event">
-          <p class="section-kicker">Honda Fest Chile</p>
-          <h2>Autodromo Huachalalume</h2>
-          <p>La Serena · Sábado Drag Day · Domingo Track Day.</p>
-        </div>
-        <a class="button primary" href="/ticketera">Asegurar entrada</a>
-      </section>
+      <nav class="album-strip" aria-label="Destacadas de Huachalalume 2026">
+        <a href="/fotos#foto-32"><img width="1620" height="1080" src="https://pub-a4778145aed5476ca3ad2d9e9ca35aa3.r2.dev/hfc-web/photos/huachalalume-2026/previews/huachalalume-2026-img_0554-905498972118.jpg" alt="Grilla de autos en boxes" /></a>
+        <a href="/fotos#foto-38"><img width="1620" height="1080" src="https://pub-a4778145aed5476ca3ad2d9e9ca35aa3.r2.dev/hfc-web/photos/huachalalume-2026/previews/huachalalume-2026-img_0677-0d285aa68114.jpg" alt="Honda azul y amarillo en pista" /></a>
+        <a href="/fotos#foto-13"><img width="1620" height="1080" src="https://pub-a4778145aed5476ca3ad2d9e9ca35aa3.r2.dev/hfc-web/photos/huachalalume-2026/previews/huachalalume-2026-img_0166-c521260c8e38.jpg" alt="Pilotos y equipo en Huachalalume" /></a>
+        <a href="/fotos#foto-52"><img width="1620" height="1080" src="https://pub-a4778145aed5476ca3ad2d9e9ca35aa3.r2.dev/hfc-web/photos/huachalalume-2026/previews/huachalalume-2026-img_0975-de83e240690a.jpg" alt="Hatchback amarillo en carrera" /></a>
+        <a href="/fotos#foto-17"><img width="1620" height="1080" src="https://pub-a4778145aed5476ca3ad2d9e9ca35aa3.r2.dev/hfc-web/photos/huachalalume-2026/previews/huachalalume-2026-img_0313-ae9b1d26f29d.jpg" alt="Honda azul en curva" /></a>
+      </nav>
 
       <section class="home-special-pass-promo" aria-labelledby="home-pass-title">
         <img
@@ -171,7 +137,8 @@
       <section class="section gallery-section" id="galerias" aria-labelledby="gallery-title">
         <div class="section-heading gallery-heading gallery-reveal">
           <div>
-            <h2 id="gallery-title">Galeria</h2>
+            <h2 id="gallery-title">Archivo fotográfico</h2>
+            <a class="button primary" href="/fotos">Huachalalume 2026</a>
           </div>
         </div>
         <div class="gallery-shell gallery-reveal">

@@ -20,7 +20,7 @@ Definir la interfaz publica de Honda Fest Chile y Japon Fest Chile con un estilo
 ## Decisiones vigentes
 
 - Sitio estatico servido por Express.
-- Hero con poster bitmap local y video cinematografico derivado de los 28 frames; el `canvas` servido desde Cloudflare R2 queda como fallback.
+- Portada de Huachalalume 2026 en `public/fotos.css`: foto real del álbum y tira de destacadas. La animación previa se solicita por botón; no reemplaza la foto automáticamente. El visor de fotos usa dialog nativo, imágenes completas, flechas y gesto horizontal. Video vertical en `public/promo-video.css`.
 - El video conserva ritmo de 10 keyframes/s, entrega 30 cuadros/s mediante flujo optico dentro de cada toma y usa shutter fades en los cortes 16→17, 20→21 y 23→24. No mezclar perspectivas mediante crossfade porque crea siluetas dobles y movimiento erratico.
 - En movil video y canvas conservan `cover` centrado horizontalmente, sin desborde; `prefers-reduced-motion` mantiene el poster sin descargar movimiento.
 - La tira de miniaturas de galeria centra la foto activa con su propio scroll horizontal; nunca usa `scrollIntoView` para evitar que la carga lleve el documento fuera del hero.

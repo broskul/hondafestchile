@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="https://www.hondafestchile.cl/fotos">
+  <link rel="icon" href="/logo-hfc.avif" type="image/avif">
+  <meta name="description" content="Las 73 fotos de Honda Fest Chile 2026 en el Autódromo Huachalalume, La Serena.">
+  <meta property="og:image" content="https://pub-a4778145aed5476ca3ad2d9e9ca35aa3.r2.dev/hfc-web/photos/huachalalume-2026/previews/huachalalume-2026-img_0072-f0bb4fb39e73.jpg">
+  <title>Fotos Huachalalume 2026 | Honda Fest Chile</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/fotos.css">
+  <script src="/fotos.js" defer></script>
+</head>
+<body class="photo-page">
+  <header class="photo-header">
+    <div class="photo-width">
+      <a class="album-brand" href="/"><img src="/logo-hfc.avif" alt="" width="66" height="44"> Honda Fest Chile</a>
+      <nav aria-label="Principal">
+        <a href="/#galerias">Archivo</a>
+        <a href="/pases-especiales">Sorteo Honda</a>
+      </nav>
+    </div>
+  </header>
+  <main class="photo-width">
+    <div class="photo-heading">
+      <div><p>Álbum oficial · La Serena 2026</p>
+        <h1>Huachalalume</h1>
+        <p id="photo-album-details">Honda Fest Chile</p>
+      </div>
+      <div class="photo-filters" role="group" aria-label="Filtrar fotos" hidden>
+        <button type="button" aria-pressed="true">Todas</button>
+        <button type="button" aria-pressed="false">Pista</button>
+        <button type="button" aria-pressed="false">Boxes</button>
+        <button type="button" aria-pressed="false">Comunidad</button>
+      </div>
+    </div>
+    <section id="photo-receipt" aria-live="polite" tabindex="-1" hidden></section>
+    <p id="photo-catalog-status" role="status">Cargando &aacute;lbum&hellip;</p>
+    <section class="photo-grid" id="photo-grid" aria-label="Fotos del álbum"></section>
+  </main>
+  <dialog id="photo-viewer" aria-label="Fotografía ampliada">
+    <div class="viewer-row">
+      <strong id="photo-position" aria-live="polite"></strong>
+      <button type="button" id="photo-close" aria-label="Cerrar foto" autofocus>&times;</button>
+    </div>
+    <img alt="" id="photo-full">
+    <div class="viewer-row">
+      <button type="button" id="photo-prev" aria-label="Foto anterior">&#8592;</button>
+      <span id="photo-category"></span>
+      <button id="photo-add" type="button" hidden></button>
+      <button type="button" id="photo-next" aria-label="Foto siguiente">&#8594;</button>
+    </div>
+  </dialog>
+  <aside class="photo-cart" id="photo-cart" aria-label="Carrito de fotos" hidden>
+    <form class="photo-width" id="photo-checkout">
+      <div class="photo-cart-summary" aria-live="polite">
+        <span id="photo-count">0 fotos</span>
+        <strong id="photo-total">$0</strong>
+      </div>
+      <label for="photo-email">Correo electr&oacute;nico</label>
+      <input type="email" autocomplete="email" maxlength="254" id="photo-email" placeholder="tu@correo.cl" required>
+      <button type="submit" id="photo-pay" disabled>Pagar con Mercado Pago</button>
+      <p id="photo-checkout-status" role="status">Descarga en este navegador tras confirmarse el pago.</p>
+    </form>
+  </aside>
+</body>
+</html>

@@ -77,7 +77,8 @@ async function verifyMerchCollector(collector) {
 }
 
 async function createPreference({ req, order, user, event, ticketType }) {
-  const accessToken = order.kind === "merch" ? mercadoPagoApiAccessToken() : mercadoPagoCheckoutProAccessToken();
+  const activeOnly = order.kind === "merch" || order.kind === "photo";
+  const accessToken = activeOnly ? mercadoPagoApiAccessToken() : mercadoPagoCheckoutProAccessToken();
   if (!accessToken) {
     return {
       mode: "demo",
@@ -141,6 +142,7 @@ async function createPreference({ req, order, user, event, ticketType }) {
     body.binary_mode = envFlag("MERCADOPAGO_BINARY_MODE");
   }
 
+  if (order.kind === "photo") body.notification_url = `${baseUrl}/api/webhooks/mercadopago/photos`;
   if (order.kind === "merch") {
     body.binary_mode = true;
     body.notification_url = baseUrl + "/api/webhooks/mercadopago/merch";
@@ -156,7 +158,7 @@ async function createPreference({ req, order, user, event, ticketType }) {
       "Content-Type": "application/json"
     },
     body: JSON.stringify(body),
-    ...(order.kind === "merch" ? { signal: AbortSignal.timeout(10000) } : {})
+    ...(activeOnly ? { signal: AbortSignal.timeout(10000) } : {})
   });
 
   const payload = await response.json();
