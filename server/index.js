@@ -3,6 +3,7 @@ const { registerMerch } = require("./lib/merch");
 const { registerPhotoSales } = require("./lib/photoSales");
 const { preserveEnrollmentReceipt, findEnrollmentReceipt } = require("./lib/enrollmentReceipt");
 const { registerSaturdayRefunds } = require("./lib/saturdayRefunds");
+const { isRefundNotification, reconcileOrderRefund } = require("./lib/paymentRefunds");
 const dotenv = require("dotenv");
 dotenv.config();
 if (!/^(1|true|yes)$/i.test(String(process.env.HFC_SKIP_LOCAL_ENV || ""))) {
@@ -2296,7 +2297,8 @@ function orderStatusForPaymentStatus(status) {
   const normalized = String(status || "").toLowerCase();
   if (normalized === "approved") return "paid";
   if (["pending", "in_process", "authorized"].includes(normalized)) return "payment_pending";
-  if (["rejected", "cancelled", "refunded", "charged_back"].includes(normalized)) return "payment_failed";
+  if (normalized === "refunded") return "payment_review";
+  if (["rejected", "cancelled", "charged_back"].includes(normalized)) return "payment_failed";
   return "payment_review";
 }
 
@@ -2316,9 +2318,7 @@ function checkoutReturnIsFailed(status) {
     "cancelled",
     "canceled",
     "cancelled_by_user",
-    "canceled_by_user",
-    "refunded",
-    "charged_back"
+    "canceled_by_user"
   ].includes(checkoutReturnStatus(status));
 }
 
@@ -2400,7 +2400,21 @@ async function requireCheckoutStorage() {
   throw error;
 }
 
+async function syncMercadoPagoRefund(payment) {
+  const refunds = await getPaymentRefunds(payment.id);
+  const result = await updateState((state) => reconcileOrderRefund(state, payment, refunds, {
+    upsert: (snapshot, order) => upsertPaymentRecord(snapshot, order, paymentDataFromMercadoPago(payment)),
+    summarize: orderPaymentSummary,
+    revokePasses: revokeSpecialPassesForOrder
+  }));
+  if (result.pending) {
+    throw Object.assign(new Error("Mercado Pago todavía no confirma el detalle del reembolso"), { status: 503 });
+  }
+  return result;
+}
+
 async function updateOrderPaymentStatus(orderId, paymentData = {}) {
+  if (paymentData.raw && isRefundNotification(paymentData.raw)) return syncMercadoPagoRefund(paymentData.raw);
   let result;
   await updateState((state) => {
     const order = state.orders.find((candidate) => candidate.id === orderId);
@@ -2499,6 +2513,11 @@ async function completeOrderPayment(orderId, paymentData = {}) {
       throw error;
     }
     if (orderIsCancelledOrRefunded(order, state)) throw cancelledJapanFestOrderError();
+    if (order.mercadoPagoRefund?.status === "requires_review" &&
+      !state.tickets.some((ticket) => ticket.orderId === order.id) &&
+      !state.specialPasses.some((pass) => pass.orderId === order.id)) {
+      throw Object.assign(new Error("Ticketera debe revisar el reembolso antes de emitir esta compra"), { status: 409 });
+    }
 
     assertPaymentMatchesOrder(order, {
       ...paymentData,
@@ -3335,6 +3354,10 @@ async function sendPaymentRetryEmail({ orderId, req = null, reason = "", force =
     throw error;
   }
 
+  if (orderIsCancelledOrRefunded(order, state) || order.payment?.status === "refunded" ||
+    order.refundedAmount || order.mercadoPagoRefund?.amount || checkoutReturnStatus(reason) === "refunded") {
+    return { ok: true, skipped: true };
+  }
   const user = state.users.find((candidate) => candidate.id === order.userId);
   const items = getOrderItems(order, state);
   const firstItem = items[0];
@@ -4229,7 +4252,7 @@ app.post("/api/orders/:orderId/sync-payment", async (req, res, next) => {
 
     const paymentData = paymentDataFromMercadoPago(payment);
     const result =
-      payment.status === "approved"
+      payment.status === "approved" && !isRefundNotification(payment)
         ? await completeOrderPayment(req.params.orderId, { ...paymentData, status: "approved" })
         : await updateOrderPaymentStatus(req.params.orderId, paymentData);
     if (payment.status !== "approved" && result.order?.status === "payment_failed") {
@@ -4323,7 +4346,7 @@ app.post("/api/orders/:orderId/pay", async (req, res, next) => {
     const paymentData = paymentDataFromMercadoPago(payment);
     await attachPaymentRutToOrderUser(order.id, formData);
 
-    if (payment.status === "approved") {
+    if (payment.status === "approved" && !isRefundNotification(payment)) {
       const result = await completeOrderPayment(order.id, paymentData);
       res.json({
         ok: true,
@@ -6221,20 +6244,12 @@ app.post(["/api/webhooks/mercadopago", "/api/webhooks/mercadopago/merch", "/api/
       return;
     }
 
-    const paymentData = {
-      provider: "mercadopago",
-      paymentId: String(payment.id),
-      status: payment.status,
-      statusDetail: payment.status_detail,
-      paymentType: payment.payment_type_id,
-      preferenceId: payment.preference_id,
-      externalReference: payment.external_reference,
-      merchantOrderId: payment.order?.id || payment.merchant_order_id,
-      transactionAmount: payment.transaction_amount,
-      currency: payment.currency_id,
-      paidAt: payment.date_approved,
-      raw: payment
-    };
+    if (isRefundNotification(payment)) {
+      await syncMercadoPagoRefund(payment);
+      res.json({ ok: true });
+      return;
+    }
+    const paymentData = paymentDataFromMercadoPago(payment);
 
     if (payment.status === "approved") {
       await completeOrderPayment(payment.external_reference, {

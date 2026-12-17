@@ -1,5 +1,7 @@
 # Cancelaciones y reembolsos
 
+- El webhook de Ticketera trata devoluciones aparte de compras fallidas y contrasta el pago original con la lista de reembolsos aprobados de Mercado Pago. Una devolucion total acreditada cierra la orden y anula sus entradas. Un parcial solo anula las entradas inequívocamente asociadas a un folio de Sabado Drag Day; si no hay asignacion segura queda para revision, sin anular entradas por monto solamente. Registra las referencias para que los webhooks repetidos no vuelvan a operar. No inicia devoluciones ni envia comprobantes: el comprobante del sabado permanece en la confirmacion del portal, con su control de un unico envio. No se ejecutan devoluciones de prueba en produccion.
+
 ## Japon Fest Chile 2026
 
 - Fecha de baja operativa: 2026-07-08.

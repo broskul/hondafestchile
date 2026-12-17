@@ -40,6 +40,7 @@ registerSaturdayRefunds(app, {
 app.use((error, req, res, next) => res.status(error.status || 500).json({ message: error.message }));
 
 async function main() {
+  require("./check-payment-refunds").checkPaymentRefunds();
   const server = app.listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
   base = "http://127.0.0.1:" + server.address().port;
@@ -96,6 +97,7 @@ async function main() {
     }
     state.orders[0].saturdayRefund.expiresAt = "2000-01-01";
     assert.equal((await call(buyer, headers)).status, 404);
+    await require("./check-payment-refunds").checkRefundWebhook();
     console.log("Compensacion: token, orden mixta, reintentos y confirmacion verificados.");
   } finally {
     await new Promise((resolve) => server.close(resolve));
