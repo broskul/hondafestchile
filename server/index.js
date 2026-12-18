@@ -4,6 +4,7 @@ const { registerPhotoSales } = require("./lib/photoSales");
 const { preserveEnrollmentReceipt, findEnrollmentReceipt } = require("./lib/enrollmentReceipt");
 const { registerSaturdayRefunds } = require("./lib/saturdayRefunds");
 const { isRefundNotification, reconcileOrderRefund } = require("./lib/paymentRefunds");
+const { passParticipation } = require("./lib/passParticipation");
 const dotenv = require("dotenv");
 dotenv.config();
 if (!/^(1|true|yes)$/i.test(String(process.env.HFC_SKIP_LOCAL_ENV || ""))) {
@@ -4621,7 +4622,9 @@ function accountOrdersForUser(state, user, req) {
       tickets: state.tickets
         .filter((ticket) => ticket.orderId === order.id)
         .map((ticket) => publicTicket(ticket, req)),
-      specialPasses: publicSpecialPassesForOrder(state, order.id, req),
+      specialPasses: (state.specialPasses || [])
+        .filter((pass) => pass.orderId === order.id)
+        .map((pass) => ({ ...publicSpecialPass(pass, req), participation: passParticipation(pass, order) })),
       invoice: state.invoices.find((invoice) => invoice.orderId === order.id) || null,
       ...(order.profileRequired ? enrollmentLinks(order, req) : {})
     }));
@@ -4729,6 +4732,7 @@ app.post("/api/account/access", async (req, res, next) => {
 
 app.get("/api/account/pit-lane", async (req, res, next) => {
   try {
+    res.set("Cache-Control", "private, no-store");
     const state = await readState();
     const user = accountUserFromRequest(req, state);
     if (!user) {

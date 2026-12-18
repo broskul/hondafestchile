@@ -1,6 +1,7 @@
 (() => {
   let account = { user: null, orders: [] };
   let activeTab = "pending";
+  let selectedTab = false;
 
   function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, (char) => {
@@ -40,18 +41,48 @@
     `;
   }
 
+  function renderSpecialPass(pass) {
+    const participation = pass.participation;
+    const tickets = participation?.tickets || [];
+    const registered = participation?.status === "registered" && tickets.length > 0;
+    const inactive = participation?.status === "inactive";
+    const label = registered ? "Participación confirmada" : inactive ? "Pase no vigente" : "Participación por confirmar";
+    return `
+      <section class="pit-draw" data-draw-state="${registered ? "registered" : inactive ? "inactive" : "pending"}" aria-label="Sorteo del Honda">
+        <p class="pit-draw-kicker">Sorteo del Honda</p>
+        <h4>${label}</h4>
+        ${registered ? `
+          <p>${tickets.length === 1 ? "Tu ticket está registrado." : `Tus ${tickets.length} tickets están registrados.`} No necesitas estar presente en el sorteo del Honda.</p>
+          <ul class="pit-draw-tickets" aria-label="Tus tickets para el sorteo">
+            ${tickets.map((code) => `<li><code>${escapeHtml(code)}</code></li>`).join("")}
+          </ul>
+        ` : `<p>${inactive ? "Este Pase no tiene tickets activos para el sorteo." : "Todavía no podemos confirmar tus tickets para el sorteo."}</p>`}
+        <details class="pit-draw-pass">
+          <summary>Ver detalles del Pase</summary>
+          <div>
+            <strong>${escapeHtml(pass.levelName || "Pase de Pistones")}</strong>
+            <span>Código del Pase: <code>${escapeHtml(pass.code)}</code></span>
+            ${pass.qrUrl ? `<img src="${escapeHtml(pass.qrUrl)}" alt="QR del Pase" width="128" height="128" loading="lazy" />` : ""}
+            ${pass.code ? `<a href="/validar-pase?code=${encodeURIComponent(pass.code)}">Verificar Pase</a>` : ""}
+            <small>El Pase no reemplaza una entrada al evento.</small>
+          </div>
+        </details>
+      </section>
+    `;
+  }
+
   function renderOrder(order) {
     const pendingAction = order.profileRequired && order.enrollmentUrl
       ? `<a class="button primary" href="${escapeHtml(order.enrollmentUrl)}">Enrolar pendiente</a>`
       : "";
     const tickets = order.tickets || [];
     const specialPasses = order.specialPasses || [];
-    const issuedItems = order.kind === "special_pass" ? specialPasses : tickets;
+    const isPass = order.kind === "special_pass";
     return `
       <article class="purchase-card">
         <header>
           <div>
-            <p class="section-kicker">${escapeHtml(order.status || "")}</p>
+            <p class="section-kicker">${isPass ? order.status === "paid" ? "Compra pagada" : order.status === "cancelled_refunded" ? "Compra reembolsada" : "Compra de Pase" : escapeHtml(order.status || "")}</p>
             <h3>${escapeHtml(orderTitle(order))}</h3>
             <small>Orden ${escapeHtml(order.id || "")}</small>
           </div>
@@ -62,9 +93,9 @@
             .map((item) => `<li>${escapeHtml(item.quantity)} x ${escapeHtml(item.ticketTypeName)} · ${escapeHtml(item.eventName)}</li>`)
             .join("")}
         </ul>
-        ${issuedItems.length
+        ${isPass && specialPasses.length ? specialPasses.map(renderSpecialPass).join("") : tickets.length
           ? `<div class="ticket-grid">
-              ${issuedItems
+              ${tickets
                 .map(
                   (item) => `
                     <div class="ticket-pass">
@@ -72,7 +103,7 @@
                       <strong>${escapeHtml(item.levelName || item.ticketTypeName || "Entrada")}</strong>
                       <span>${escapeHtml(item.eventName || "")}</span>
                       <code>${escapeHtml(item.code)}</code>
-                      ${order.kind === "special_pass" ? `<b>${escapeHtml(item.pistonCount)} ${Number(item.pistonCount) === 1 ? "Pistón" : "Pistones"} asociados a tu RUT</b><small>Retiro: ${escapeHtml(item.pickupStatus)} · Check-in: ${escapeHtml(item.accessStatus)}</small><small>El Honda no exige presencia; otros premios y beneficios presenciales sí requieren entrada válida y check-in.</small><em>NO ES VÁLIDO COMO ENTRADA</em>` : `<small>${escapeHtml(item.status || "")}</small>`}
+                      <small>${escapeHtml(item.status || "")}</small>
                     </div>
                   `
                 )
@@ -82,7 +113,7 @@
         <div class="status-actions">
           ${pendingAction}
           ${order.invoice?.pdfUrl ? `<a class="button secondary" href="${escapeHtml(order.invoice.pdfUrl)}">Ver boleta</a>` : ""}
-          ${issuedItems[0]?.code ? `<a class="button secondary" href="${order.kind === "special_pass" ? "/validar-pase" : "/validar"}?code=${encodeURIComponent(issuedItems[0].code)}">Probar QR</a>` : ""}
+          ${!isPass && tickets[0]?.code ? `<a class="button secondary" href="/validar?code=${encodeURIComponent(tickets[0].code)}">Probar QR</a>` : ""}
         </div>
       </article>
     `;
@@ -106,13 +137,19 @@
       orders: data.orders || []
     };
     if (data.token || data.user) HFC.saveAccountSession(data);
+    HFC.$("#pitLaneLoginPanel").hidden = Boolean(data.user);
+    if (!selectedTab && account.orders.some((order) => order.specialPasses?.length)) {
+      activeTab = "current";
+      HFC.$$("[data-pit-tab]").forEach((tab) => tab.classList.toggle("active", tab.dataset.pitTab === activeTab));
+    }
     renderOrders();
   }
 
-  async function loadSession() {
+  async function loadSession(fromEmail) {
     try {
       const data = await HFC.api("/api/account/pit-lane");
       setAccount(data);
+      if (fromEmail && data.user) HFC.$("#pitLaneBoard").scrollIntoView({ block: "start", behavior: "instant" });
     } catch {
       renderOrders();
     }
@@ -133,6 +170,7 @@
 
     HFC.$$("[data-pit-tab]").forEach((button) => {
       button.addEventListener("click", () => {
+        selectedTab = true;
         activeTab = button.dataset.pitTab;
         HFC.$$("[data-pit-tab]").forEach((tab) => tab.classList.toggle("active", tab === button));
         renderOrders();
@@ -162,6 +200,6 @@
       }
     });
 
-    loadSession();
+    loadSession(Boolean(accessToken));
   });
 })();

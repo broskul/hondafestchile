@@ -1,0 +1,28 @@
+.pit-lane-section:has(#pitLaneLoginPanel[hidden]) { grid-template-columns: minmax(0, 1fr); }
+#pitLaneLoginPanel[hidden] { display: none; }
+#pitLaneBoard { scroll-margin-top: 92px; min-width: 0; }
+
+.pit-draw {
+  --participation-accent: var(--gold);
+  margin-block: 12px;
+  padding: 16px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--participation-accent);
+  background: var(--paper);
+}
+
+.pit-draw[data-draw-state="registered"] { --participation-accent: var(--forest); }
+.pit-draw[data-draw-state="inactive"] { --participation-accent: var(--muted); }
+.pit-draw-kicker { margin: 0 0 6px; font-size: 13px; font-weight: 800; }
+.pit-draw h4 { margin: 0; font-size: 23px; line-height: 1.17; }
+.pit-draw p:not(.pit-draw-kicker) { margin: 10px 0; }
+.pit-draw-tickets { display: grid; gap: 6px; list-style: none; margin: 14px 0; padding: 0; }
+.pit-draw-tickets li { padding: 9px 10px; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; }
+.pit-draw code { overflow-wrap: anywhere; font-weight: 750; color: var(--ink); }
+.pit-draw-tickets code { font-size: 13px; }
+.pit-draw-pass { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.pit-draw-pass summary { cursor: pointer; font-weight: 700; }
+.pit-draw-pass > div { display: grid; justify-items: start; gap: 10px; padding-top: 12px; min-width: 0; }
+.pit-draw-pass img { max-width: 100%; height: auto; }
+.pit-draw-pass small { color: var(--muted); }

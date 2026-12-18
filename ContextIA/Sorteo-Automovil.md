@@ -1,5 +1,11 @@
 # Pases HFC 2026 y sorteo
 
+## Confirmacion privada en Mi Pit Lane
+
+- La cuenta titular muestra primero el estado de participacion y el codigo completo de cada Piston activo y elegible para el Honda. El QR corresponde al Pase y queda en sus detalles; los estados de retiro y check-in no forman parte de la confirmacion del sorteo.
+- No se generan correlativos a partir de posiciones locales. Al verificar el Pase reportado habia tres Pistones vigentes, sin manifiesto numerado. Un Pase revocado o un reembolso que requiere revision no se anuncia como confirmado. La validacion publica no entrega estos tickets.
+- [Referencia movil Stitch](https://stitch.withgoogle.com/projects/5819539935216841040/screens/120c4091de5b4aba81bdb4093224a535).
+
 ## Video público · 2026-12-15
 
 En portada y Pases, `promo-video.js` abre EJ8 con controles y sonido a petición. La apertura automática espera tres segundos una vez por sesión si no hay interacción, navegación directa a una sección, ahorro de datos o movimiento reducido. Elige HD a partir de 8 Mbps estimados; en conexiones lentas o desconocidas usa media. Un fallo de HD o espera de 3,2 s permite bajar a media. En `/pases-especiales#beneficios` está el video anterior. El panel operativo `/sorteo` no cambia.
