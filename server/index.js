@@ -30,7 +30,7 @@ const {
   normalizeSpecialPassConfig,
   specialPassConfigFromState
 } = require("./config/specialPasses");
-const { findTemplate, mergeTemplates, normalizeTemplate, renderTemplate } = require("./lib/emailTemplates");
+const { findTemplate, mergeTemplates, normalizeTemplate, renderTemplate, renderPassParticipationEmail } = require("./lib/emailTemplates");
 const { mailProviderStatus, sendMail, sendTicketEmail, sendVerificationEmail, smtpConfigured } = require("./lib/mailer");
 const {
   createCardPayment,
@@ -3263,43 +3263,29 @@ async function sendEnrollmentInvitationEmail({ orderId, req = null, force = fals
   }
 }
 
-async function sendSpecialPassIssuedEmail({ user, order, pass, invoice, config, req = null, to = "" }) {
+async function sendSpecialPassIssuedEmail({ user, order, pass, config, req = null, to = "" }) {
   if (!user || !order || !pass) {
     const error = new Error("El Pase aun no está listo para enviar");
     error.status = 409;
     throw error;
   }
-  const state = await readState();
-  const base = configuredBaseUrl(req);
-  const passQrUrl = `${base}/api/special-passes/${encodeURIComponent(pass.code)}/qr.svg`;
-  const passVerifyUrl = `${base}/validar-pase?code=${encodeURIComponent(pass.code)}`;
-  const pistonCount = Number(pass.pistonCount || 0);
-  const template = normalizeTemplate(findTemplate(state.emailTemplates, "special_pass_issued"));
-  const rendered = renderTemplate(template, {
-    name: user.name || nameFromEmail(user.email),
-    email: user.email,
-    event_name: config.eventName,
-    event_date: config.eventDateLabel,
-    order_id: order.id,
-    pass_name: pass.levelName || config.name,
-    pass_code: pass.code,
-    pass_qr_url: passQrUrl,
-    pass_verify_url: passVerifyUrl,
-    piston_count: pistonCount,
-    piston_label: pistonCount === 1 ? "Pistón" : "Pistones",
-    not_entry_label: config.notEntryLabel,
-    pickup_event_day: config.pickup.eventDay,
-    pickup_pre_event: config.pickup.preEvent,
-    invoice_label: invoice?.folio || invoice?.providerId || "en proceso"
-  });
   const recipient = normalizeEmail(to) || user.email;
+  const isBuyer = normalizeEmail(recipient) === normalizeEmail(user.email);
+  const rendered = renderPassParticipationEmail({
+    name: user.name || nameFromEmail(user.email),
+    orderId: order.id,
+    baseUrl: configuredBaseUrl(req),
+    drawDate: config.drawDateLabel,
+    passCode: isBuyer ? pass.code : "",
+    participation: isBuyer ? passParticipation(pass, order) : { status: "pending", tickets: [] }
+  });
   const result = assertMailDelivery(
     await sendMail({ to: recipient, subject: rendered.subject, text: rendered.text, html: rendered.html })
   );
   await updateState((nextState) => {
     logEmailResult(nextState, {
       type: "special_pass_issued",
-      templateId: template.id,
+      templateId: "special_pass_issued",
       to: recipient,
       userId: user.id,
       orderId: order.id,

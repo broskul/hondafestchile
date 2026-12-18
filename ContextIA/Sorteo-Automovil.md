@@ -6,6 +6,11 @@
 - No se generan correlativos a partir de posiciones locales. Al verificar el Pase reportado habia tres Pistones vigentes, sin manifiesto numerado. Un Pase revocado o un reembolso que requiere revision no se anuncia como confirmado. La validacion publica no entrega estos tickets.
 - [Referencia movil Stitch](https://stitch.withgoogle.com/projects/5819539935216841040/screens/120c4091de5b4aba81bdb4093224a535).
 
+## Correo de confirmacion del Pase
+
+- El correo transaccional de emision y reenvio al titular confirma el estado y lista dentro del propio mensaje los codigos completos de los tickets vigentes. Tiene version HTML y texto plano, muestra el codigo del Pase aparte y enlaza a Mi Pit Lane. No incluye retiro, credencial fisica ni check-in. No depende de la plantilla antigua persistida; las otras plantillas no cambian.
+- Las copias tecnicas a un destinatario distinto no incluyen codigos privados. Sin tickets activos y elegibles no se afirma que la participacion este confirmada. Esta mejora no inicia correos ni reenvios por si sola.
+
 ## Video público · 2026-12-15
 
 En portada y Pases, `promo-video.js` abre EJ8 con controles y sonido a petición. La apertura automática espera tres segundos una vez por sesión si no hay interacción, navegación directa a una sección, ahorro de datos o movimiento reducido. Elige HD a partir de 8 Mbps estimados; en conexiones lentas o desconocidas usa media. Un fallo de HD o espera de 3,2 s permite bajar a media. En `/pases-especiales#beneficios` está el video anterior. El panel operativo `/sorteo` no cambia.

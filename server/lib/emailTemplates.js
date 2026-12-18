@@ -10,7 +10,7 @@ function emailButton(href, label, variant = "primary") {
   ].join("");
 }
 
-function emailShell({ preheader, eyebrow, title, intro, content, footerNote = "" }) {
+function emailShell({ preheader, eyebrow, title, intro, content, footerNote = "", organizer = "2026 PyR Eventos" }) {
   return [
     '<!doctype html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
     `<title>${title}</title></head>`,
@@ -33,7 +33,7 @@ function emailShell({ preheader, eyebrow, title, intro, content, footerNote = ""
     `<tr><td style="padding:18px 28px 30px;">${content}</td></tr>`,
     '<tr><td style="background:#f7f7f4;border-top:1px solid #e4e5df;padding:18px 28px;">',
     `<p style="color:#5f6673;font-size:13px;line-height:1.5;margin:0;">${footerNote || "Este correo es transaccional y fue enviado por una accion realizada en hondafestchile.cl."}</p>`,
-    '<p style="color:#8a9099;font-size:12px;line-height:1.5;margin:10px 0 0;">2026 PyR Eventos - contacto@hondafestchile.cl<br>Sistema desarrollado por Prof3sional.com - contacto@prof3sional.com</p>',
+    `<p style="color:#8a9099;font-size:12px;line-height:1.5;margin:10px 0 0;">${organizer} - contacto@hondafestchile.cl<br>Sistema desarrollado por Prof3sional.com - contacto@prof3sional.com</p>`,
     "</td></tr>",
     "</table>",
     "</td></tr>",
@@ -387,6 +387,56 @@ function renderTemplate(template, variables = {}) {
   };
 }
 
+function renderPassParticipationEmail({ name, orderId, participation, baseUrl, passCode, drawDate }) {
+  const tickets = participation.status === "registered" ? participation.tickets : [];
+  const status = tickets.length > 0 ? "registered" : participation.status === "inactive" ? "inactive" : "pending";
+  const title = status === "registered" ? "Tu participación está confirmada"
+    : status === "inactive" ? "Tu Pase no está vigente" : "Tu participación está por confirmar";
+  const statement = status === "registered"
+    ? `Ya estás participando por el Honda. ${tickets.length === 1 ? "Este es tu ticket registrado" : `Estos son tus ${tickets.length} tickets registrados`}:`
+    : status === "inactive" ? "Este Pase no tiene tickets activos para el sorteo."
+      : "Todavía no podemos confirmar tus tickets para el sorteo.";
+  const presence = [
+    drawDate && `El sorteo del Honda se realiza el ${drawDate}.`,
+    "No necesitas estar presente. Si ganas, te contactaremos por correo y teléfono."
+  ].filter(Boolean).join(" ");
+  const root = baseUrl.replace(/\/$/, "");
+  const account = root + "/mi-pit-lane";
+  const verify = passCode ? root + "/validar-pase?code=" + encodeURIComponent(passCode) : "";
+  const subject = status === "registered" ? `Ya estás participando: ${tickets.length === 1 ? "tu ticket" : "tus tickets"} para el sorteo del Honda`
+    : `${title} | Honda Fest Chile`;
+  const heading = tickets.length === 1 ? "Tu ticket del sorteo" : "Tus tickets del sorteo";
+  const ticketList = tickets.length ? [
+    `<h2 style="font-size:18px;margin:0 0 10px;">${heading}</h2>`,
+    '<table aria-label="Tickets registrados" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;background:#f7faf8;border-left:4px solid #143b36;">',
+    ...tickets.map((code) => `<tr><td style="padding:12px;border-bottom:1px solid #d7e2da;"><strong style="color:#143b36;font:700 15px/1.45 Consolas,monospace;overflow-wrap:anywhere;word-break:break-word;">${escapeHtml(code)}</strong></td></tr>`),
+    "</table>",
+    `<p style="margin:16px 0;line-height:1.5;">${escapeHtml(presence)}</p>`
+  ].join("") : "";
+  const metadata = `<p style="color:#4c5563;font-size:13px;line-height:1.5;margin:18px 0 0;">Orden: ${escapeHtml(orderId)}${passCode ? `<br>Código del Pase: ${escapeHtml(passCode)}` : ""}<br>El Pase no reemplaza una entrada al evento.</p>`;
+  return {
+    subject,
+    text: [
+      `Hola ${name},`, statement,
+      ...(tickets.length ? [tickets.map((code) => `- ${code}`).join("\n"), presence] : []),
+      `Ver mi compra en Mi Pit Lane: ${account}`,
+      [`Orden: ${orderId}`, ...(passCode ? [`Código del Pase: ${passCode}`, `Verificar Pase: ${verify}`] : []),
+        "El Pase no reemplaza una entrada al evento."].join("\n"),
+      "Saludos,\nTicketera Honda Fest Chile"
+    ].join("\n\n"),
+    html: emailShell({
+      preheader: statement,
+      eyebrow: "Sorteo del Honda",
+      title,
+      intro: `Hola ${escapeHtml(name)},<br><br>${escapeHtml(statement)}`,
+      content: ticketList + `<p style="margin:18px 0 0;">${emailButton(escapeHtml(account), "Abrir Mi Pit Lane", "dark")}</p>` +
+        metadata + (verify ? `<p style="font-size:13px;margin:8px 0 0;"><a href="${escapeHtml(verify)}" style="color:#143b36;">Verificar Pase</a></p>` : "") +
+        "<p style=\"margin:18px 0 0;line-height:1.5;\">Saludos,<br>Ticketera Honda Fest Chile</p>",
+      organizer: "2026 Énfasis Eventos SpA"
+    })
+  };
+}
+
 function ticketEmailVariables({ user, order, event, tickets = [], invoice, baseUrl = "" }) {
   const eventName = event?.name || order?.items?.[0]?.eventName || "Honda Fest Chile";
   const ticketRows = tickets.map((ticket) => {
@@ -446,6 +496,7 @@ function ticketEmailVariables({ user, order, event, tickets = [], invoice, baseU
 }
 
 module.exports = {
+  renderPassParticipationEmail,
   defaultEmailTemplates,
   findTemplate,
   mergeTemplates,
