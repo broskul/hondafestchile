@@ -1,5 +1,9 @@
 # Supabase
 
+## Folio de sorteo · 2026-12-20
+
+Aplicada la migración `20261220120000_hfc_draw_ticket_numbers.sql` en el proyecto productivo por el conector Supabase. Verificación: `HFC-HONDA-2026`, 489 números únicos (0 a 488), 131 pases, 120 titulares, siguiente número 489. RLS activo, sin SELECT anónimo ni ejecución del asignador como authenticated. Sin sorteo ni cambio de pagos. El panel y la numeración comparten el bloqueo del premio. La fecha pública es 25 de diciembre; el dato histórico draw_on del premio es 29 de noviembre y no se cambió con este lote.
+
 ## Objetivo
 
 Persistir datos de ticketera en el proyecto Supabase `jvmibnyiinzpkahbkyec.supabase.co`.

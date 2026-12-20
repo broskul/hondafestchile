@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { PGlite } = require("@electric-sql/pglite");
-const { numberedPassTickets } = require("../server/lib/drawNumbers");
+const { numberedPassTickets, accountDrawTickets } = require("../server/lib/drawNumbers");
 
 async function main() {
   const db = new PGlite();
@@ -12,8 +12,9 @@ async function main() {
       create table hfc_special_prizes (id text primary key, campaign_id text, event_id text, status text);
       create table hfc_pistons (id text primary key, special_pass_id text, order_id text, campaign_id text,
         event_id text, code text, status text, issued_at timestamptz);
-      create table hfc_special_passes (id text primary key, order_id text, status text);
-      create table hfc_orders (id text primary key, status text);
+      create table hfc_special_passes (id text primary key, order_id text, status text, user_id text default 'owner');
+      create table hfc_orders (id text primary key, status text, user_id text default 'owner');
+      alter table hfc_pistons add column user_id text default 'owner';
       create table hfc_settings (id text primary key);
       create table hfc_draw_results (prize_id text);
       insert into hfc_special_prizes values ('hfc-2026-automobile','c','e','scheduled'), ('draw-2','c','e','scheduled');
@@ -30,6 +31,9 @@ async function main() {
     await db.exec(sql);
     assert.deepEqual(await numberedPassTickets(db, owner), { folio: "HFC-HONDA-2026", numbers: [0, 1] });
     assert.equal(await numberedPassTickets(db, { ...owner, orderId: "order-2" }), null);
+    const passes = [{ id: owner.passId, orderId: owner.orderId, participation: { tickets: owner.eligibleCodes } }];
+    assert.equal((await accountDrawTickets(db, "other", passes)).size, 0);
+    assert.deepEqual((await accountDrawTickets(db, "owner", passes)).get(owner.passId).numbers, [0, 1]);
     await db.exec(`
       update hfc_pistons set status='revoked' where id='p1';
       insert into hfc_pistons values ('p4','pass-2','order-2','c','e','COD-4','valid','2026-12-11');
@@ -39,6 +43,7 @@ async function main() {
     assert.deepEqual(await numberedPassTickets(db, { passId: "pass-2", orderId: "order-2", eligibleCodes: ["COD-4"] }),
       { folio: "HFC-HONDA-2026", numbers: [2] });
     assert.equal(await numberedPassTickets(db, owner), null);
+    assert.equal((await accountDrawTickets(db, "owner", passes)).size, 0);
     await db.exec(sql);
     assert.deepEqual((await db.query("select ticket_number from hfc_draw_ticket_numbers where prize_id='draw-2' order by ticket_number")).rows.map((r) => r.ticket_number), [0, 1]);
     assert.equal((await db.query("select ticket_number from hfc_draw_ticket_numbers where prize_id='hfc-2026-automobile' and piston_id='p1'")).rows[0].ticket_number, 0);

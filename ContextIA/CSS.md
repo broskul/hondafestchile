@@ -1,5 +1,9 @@
 # CSS
 
+## Sorteo privado · 2026-12-20
+
+Mi Pit Lane usa boletos de carrera en `public/mi-pit-lane.css`: numeración entera, fondo asfalto, banda roja, talón amarillo y bandera a cuadros. El correo conserva la misma composición con tablas y estilos en línea, sin depender de imágenes remotas. La cuenta agrupa por folio y deja QR y código del Pase en el detalle. Se ocultan los flotantes sobre el listado de boletos. Diseño directo, sin Stitch.
+
 ## Objetivo
 
 Definir la interfaz publica de Honda Fest Chile y Japon Fest Chile con un estilo automotriz, sobrio y participativo.

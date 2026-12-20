@@ -18,7 +18,8 @@ const mail = renderPassParticipationEmail(fixture);
 assert.match(mail.subject, /Ya estás participando/);
 for (const number of fixture.numbering.numbers) {
   assert(mail.text.includes(`Boleto N.º ${number}`));
-  assert(mail.html.indexOf(`</span> ${number}</p>`) < mail.html.indexOf("Abrir Mi Pit Lane"));
+  const pos = mail.html.indexOf(`</span> ${number}</p>`);
+  assert(pos >= 0 && pos < mail.html.indexOf("Ver mis boletos en Mi Pit Lane"));
 }
 assert.equal((mail.html.match(/data-raffle-ticket=/g) || []).length, 3);
 assert.equal(mail.html.split(fixture.numbering.folio).length, 2);

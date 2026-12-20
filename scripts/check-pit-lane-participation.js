@@ -8,7 +8,7 @@ const order = {
   items: [{ quantity: 1, ticketTypeName: "Pase de 3 Pistones", eventName: "Honda Fest Chile 2026" }]
 };
 const pass = {
-  id: "pass_demo", orderId: order.id, code: "HFC-PASE-2026-DEMO", levelName: "Pase de 3 Pistones",
+  id: "pass_demo", orderId: order.id, userId: order.userId, code: "HFC-PASE-2026-DEMO", levelName: "Pase de 3 Pistones",
   pistonCount: 3, status: "valid", automobileEligibilityStatus: "eligible",
   eventName: "Honda Fest Chile 2026", pickupStatus: "pending", accessStatus: "not_checked_in",
   pistons: [1, 2, 3].map((i) => ({ code: `HFC-PASE-2026-DEMO-P0${i}`, status: "active", automobileEligible: true }))
@@ -25,6 +25,16 @@ const state = {
   sessions, tickets: [], invoices: []
 };
 storage.readState = async () => state;
+storage.storageMode = () => "postgres";
+storage.getPostgresPool = () => ({
+  query: async (sql, args) => {
+    if (sql.includes("to_regprocedure")) return { rows: [{ available: true }] };
+    assert.equal(args[2], order.userId);
+    return { rows: pass.pistons.map(({ code }, index) => ({
+      folio: "HFC-EJEMPLO-2026", code, pass_id: pass.id, order_id: order.id, number: [0, 39, 421][index]
+    })) };
+  }
+});
 const app = require("../server/index");
 
 async function main() {
@@ -49,9 +59,10 @@ async function main() {
     assert.match(own.headers.get("cache-control"), /private, no-store/);
     const data = await own.json();
     const purchase = (id) => data.orders.find((item) => item.id === id).specialPasses[0].participation;
-    assert.deepEqual(purchase("order_demo").tickets, codes);
-    assert.deepEqual(purchase("order_revoked"), { status: "inactive", tickets: [] });
-    assert.deepEqual(purchase("order_pending"), { status: "pending", tickets: [] });
+    assert.deepEqual(purchase("order_demo").numbers, [0, 39, 421]);
+    assert.equal(purchase("order_demo").folio, "HFC-EJEMPLO-2026");
+    assert.deepEqual(purchase("order_revoked"), { status: "inactive" });
+    assert.deepEqual(purchase("order_pending"), { status: "pending" });
 
     if (process.env.HFC_PIT_LANE_BROWSER) {
       const { chromium } = require("playwright");
@@ -64,15 +75,18 @@ async function main() {
           assert.equal(await page.locator("#pitLaneLoginPanel").isVisible(), false);
           await page.getByText("Pase no vigente", { exact: true }).waitFor();
           await page.getByText("Participación por confirmar", { exact: true }).waitFor();
-          assert.deepEqual(await page.locator(".pit-draw-tickets li code").allTextContents(), codes);
+          assert.deepEqual(await page.locator(".pit-draw-tickets li b").allTextContents(), ["0", "39", "421"]);
+          assert(!(await page.locator("#pitLaneDraw").innerText()).includes("HFC-PASE"));
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+          assert(await page.evaluate(() => document.querySelector(".pit-race").getBoundingClientRect().top >=
+            document.querySelector(".site-header").getBoundingClientRect().bottom));
           assert.equal(await page.locator(".pit-draw-pass[open]").count(), 0);
-          await page.locator(".pit-draw-pass summary").first().click();
-          assert.equal(await page.locator(".pit-draw-pass[open]").count(), 1);
           if (process.env.HFC_PIT_LANE_SCREENSHOTS) {
             const path = require("node:path");
-            await page.screenshot({ path: path.join(process.env.HFC_PIT_LANE_SCREENSHOTS, `pit-lane-${width}.png`), fullPage: true });
+            await page.locator(".pit-race").screenshot({ path: path.join(process.env.HFC_PIT_LANE_SCREENSHOTS, `pit-lane-${width}.png`) });
           }
+          await page.locator(".pit-draw-pass summary").first().click();
+          assert.equal(await page.locator(".pit-draw-pass[open]").count(), 1);
           await page.close();
         }
       } finally { await browser.close(); }

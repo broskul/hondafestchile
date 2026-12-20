@@ -5,7 +5,7 @@ const { preserveEnrollmentReceipt, findEnrollmentReceipt } = require("./lib/enro
 const { registerSaturdayRefunds } = require("./lib/saturdayRefunds");
 const { isRefundNotification, reconcileOrderRefund } = require("./lib/paymentRefunds");
 const { passParticipation } = require("./lib/passParticipation");
-const { numberedPassTickets } = require("./lib/drawNumbers");
+const { numberedPassTickets, accountDrawTickets } = require("./lib/drawNumbers");
 const dotenv = require("dotenv");
 dotenv.config();
 if (!/^(1|true|yes)$/i.test(String(process.env.HFC_SKIP_LOCAL_ENV || ""))) {
@@ -4603,8 +4603,8 @@ app.post("/api/orders/:orderId/profile", async (req, res, next) => {
   }
 });
 
-function accountOrdersForUser(state, user, req) {
-  return state.orders
+async function accountOrdersForUser(state, user, req) {
+  const orders = state.orders
     .filter((order) => order.userId === user.id)
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
     .map((order) => ({
@@ -4613,11 +4613,28 @@ function accountOrdersForUser(state, user, req) {
         .filter((ticket) => ticket.orderId === order.id)
         .map((ticket) => publicTicket(ticket, req)),
       specialPasses: (state.specialPasses || [])
-        .filter((pass) => pass.orderId === order.id)
+        .filter((pass) => pass.orderId === order.id && pass.userId === user.id)
         .map((pass) => ({ ...publicSpecialPass(pass, req), participation: passParticipation(pass, order) })),
       invoice: state.invoices.find((invoice) => invoice.orderId === order.id) || null,
       ...(order.profileRequired ? enrollmentLinks(order, req) : {})
     }));
+  const passes = orders.flatMap((order) => order.specialPasses);
+  const eligible = passes.filter((pass) => pass.participation.status === "registered");
+  let numbered = new Map();
+  if (eligible.length && storageMode() === "postgres") {
+    try {
+      numbered = await accountDrawTickets(getPostgresPool(), user.id, eligible);
+    } catch (error) {
+      console.error("Numeración Mi Pit Lane:", error.code || error.name);
+    }
+  }
+  for (const pass of passes) {
+    const numbers = numbered.get(pass.id);
+    pass.participation = numbers
+      ? { status: "registered", ...numbers, drawDate: specialPassConfigFromState(state).drawDateLabel }
+      : { status: pass.participation.status === "inactive" ? "inactive" : "pending" };
+  }
+  return orders;
 }
 
 function createAccountSessionRecord(user) {
@@ -4734,7 +4751,7 @@ app.get("/api/account/pit-lane", async (req, res, next) => {
     res.json({
       ok: true,
       user: publicUser(user),
-      orders: accountOrdersForUser(state, user, req)
+      orders: await accountOrdersForUser(state, user, req)
     });
   } catch (error) {
     next(error);
@@ -4743,6 +4760,7 @@ app.get("/api/account/pit-lane", async (req, res, next) => {
 
 app.get("/api/users/purchases", async (req, res, next) => {
   try {
+    res.set("Cache-Control", "private, no-store");
     const state = await readState();
     const user = accountUserFromRequest(req, state);
     if (!user) {
@@ -4751,7 +4769,7 @@ app.get("/api/users/purchases", async (req, res, next) => {
       throw error;
     }
 
-    res.json({ ok: true, user: publicUser(user), orders: accountOrdersForUser(state, user, req) });
+    res.json({ ok: true, user: publicUser(user), orders: await accountOrdersForUser(state, user, req) });
   } catch (error) {
     next(error);
   }

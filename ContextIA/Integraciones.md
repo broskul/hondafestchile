@@ -1,5 +1,10 @@
 # Integraciones
 
+## Confirmación de Pistones · 2026-12-20
+
+- Envío transaccional solicitado desde Ticketera por Graph, sin CC ni BCC. `scripts/send-draw-confirmations.js` contrasta las claves de `scripts/draw-confirmation-roster.sql` con las compras del backoffice; el padrón de trabajo no contiene direcciones. Un mensaje por titular para el conjunto de pases vigentes.
+- Sin argumentos de envío solo valida. `--first` permite verificar un caso real y `--send` requiere que ese primero esté conciliado. Registro exclusivo local por campaña/destino antes del POST en `~/.codex/hfc-mail/`; no eliminar ni repetir envíos inciertos. Releer Enviados para comprobar remitente, destinatario, asunto, folio y lista de números y revisar avisos de no entrega. No equivale a acreditar recepción en bandeja de entrada.
+
 ## Objetivo
 
 Centralizar los sistemas externos necesarios para ticketera, pagos, correo y boleta.

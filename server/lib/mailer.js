@@ -334,6 +334,7 @@ async function sendTicketEmail({ user, order, event, ticketType, tickets, invoic
 
 module.exports = {
   graphConfigured,
+  getGraphAccessToken,
   mailProviderStatus,
   sendMail,
   sendTicketEmail,

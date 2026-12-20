@@ -41,22 +41,57 @@
     `;
   }
 
+  function verifiedDraw(pass) {
+    const draw = pass.participation;
+    return draw?.status === "registered" && draw.folio && Array.isArray(draw.numbers) &&
+      draw.numbers.length > 0 && draw.numbers.every((number) => Number.isSafeInteger(number) && number >= 0);
+  }
+
+  function renderDraw() {
+    const node = HFC.$("#pitLaneDraw");
+    const groups = new Map();
+    for (const order of account.orders) {
+      if (order.status !== "paid") continue;
+      for (const pass of order.specialPasses || []) {
+        if (!verifiedDraw(pass)) continue;
+        const { folio, numbers, drawDate } = pass.participation;
+        if (!groups.has(folio)) groups.set(folio, { tickets: new Set(), drawDate });
+        for (const number of numbers) groups.get(folio).tickets.add(number);
+      }
+    }
+    node.hidden = !groups.size;
+    node.innerHTML = Array.from(groups, ([folio, { tickets, drawDate }]) => `
+      <section class="pit-race" aria-label="Sorteo del Honda">
+        <header>
+          <div><span>/// SORTEO DEL HONDA</span><i class="pit-flag" aria-hidden="true"></i></div>
+          <h2>¡Ya estás en carrera!</h2>
+        </header>
+        <div class="pit-race-body">
+          <h3>Participación confirmada</h3>
+          <p>${tickets.size === 1 ? "Tienes un boleto registrado a tu nombre." : `Tienes ${tickets.size} boletos registrados a tu nombre, uno por cada Pistón.`} No necesitas activar nada.</p>
+          <small>Folio del sorteo: <strong>${escapeHtml(folio)}</strong></small>
+          <ul class="pit-draw-tickets" aria-label="Tus boletos para el sorteo">
+            ${[...tickets].sort((a, b) => a - b).map((number) => `
+              <li>
+                <div><span>HONDA FEST CHILE</span><strong><small>N.º</small> <b>${number}</b></strong></div>
+                <div aria-hidden="true">HFC<i class="pit-flag"></i></div>
+              </li>`).join("")}
+          </ul>
+          <p>${drawDate ? `El sorteo del Honda se realiza el <strong>${escapeHtml(drawDate)}</strong>. ` : ""}No necesitas estar presente. Si ganas, te contactaremos por correo y teléfono.</p>
+          <a href="/bases-sorteo-honda">Consultar las bases del sorteo</a>
+        </div>
+      </section>`).join("");
+  }
+
   function renderSpecialPass(pass) {
     const participation = pass.participation;
-    const tickets = participation?.tickets || [];
-    const registered = participation?.status === "registered" && tickets.length > 0;
+    const registered = verifiedDraw(pass);
     const inactive = participation?.status === "inactive";
-    const label = registered ? "Participación confirmada" : inactive ? "Pase no vigente" : "Participación por confirmar";
+    const label = inactive ? "Pase no vigente" : "Participación por confirmar";
     return `
       <section class="pit-draw" data-draw-state="${registered ? "registered" : inactive ? "inactive" : "pending"}" aria-label="Sorteo del Honda">
-        <p class="pit-draw-kicker">Sorteo del Honda</p>
-        <h4>${label}</h4>
-        ${registered ? `
-          <p>${tickets.length === 1 ? "Tu ticket está registrado." : `Tus ${tickets.length} tickets están registrados.`} No necesitas estar presente en el sorteo del Honda.</p>
-          <ul class="pit-draw-tickets" aria-label="Tus tickets para el sorteo">
-            ${tickets.map((code) => `<li><code>${escapeHtml(code)}</code></li>`).join("")}
-          </ul>
-        ` : `<p>${inactive ? "Este Pase no tiene tickets activos para el sorteo." : "Todavía no podemos confirmar tus tickets para el sorteo."}</p>`}
+        ${registered ? `<strong>${participation.numbers.length === 1 ? "Boleto" : "Boletos"} de este pase: ${participation.numbers.join(", ")}</strong>`
+          : `<h4>${label}</h4><p>${inactive ? "Este Pase no tiene boletos activos para el sorteo." : "Todavía no podemos confirmar tus boletos para el sorteo."}</p>`}
         <details class="pit-draw-pass">
           <summary>Ver detalles del Pase</summary>
           <div>
@@ -121,6 +156,7 @@
 
   function renderOrders() {
     renderUser();
+    renderDraw();
     const list = HFC.$("#pitLaneList");
     const orders = ordersForTab();
     if (!orders.length) {
@@ -149,7 +185,10 @@
     try {
       const data = await HFC.api("/api/account/pit-lane");
       setAccount(data);
-      if (fromEmail && data.user) HFC.$("#pitLaneBoard").scrollIntoView({ block: "start", behavior: "instant" });
+      if (data.user && (fromEmail || !HFC.$("#pitLaneDraw").hidden)) {
+        const target = HFC.$("#pitLaneDraw").hidden ? "#pitLaneBoard" : "#pitLaneDraw";
+        HFC.$(target).scrollIntoView({ block: "start", behavior: "instant" });
+      }
     } catch {
       renderOrders();
     }

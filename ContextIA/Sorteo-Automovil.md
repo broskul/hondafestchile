@@ -2,14 +2,13 @@
 
 ## Confirmacion privada en Mi Pit Lane
 
-- La cuenta titular muestra primero el estado de participacion y el codigo completo de cada Piston activo y elegible para el Honda. El QR corresponde al Pase y queda en sus detalles; los estados de retiro y check-in no forman parte de la confirmacion del sorteo.
-- No se generan correlativos a partir de posiciones locales. Al verificar el Pase reportado habia tres Pistones vigentes, sin manifiesto numerado. Un Pase revocado o un reembolso que requiere revision no se anuncia como confirmado. La validacion publica no entrega estos tickets.
-- [Referencia movil Stitch](https://stitch.withgoogle.com/projects/5819539935216841040/screens/120c4091de5b4aba81bdb4093224a535).
+- Mi Pit Lane agrupa los boletos por folio, ordenados por número entero. Se conservan los QR de los pases en sus detalles, no como boletos. Consulta privada sin caché, con cruce de titular en orden, Pase y Pistón. Un Pase revocado o un reembolso en revisión no se anuncia como confirmado. No se generan números en el navegador ni se muestran en la validación pública.
 
 ## Correo de confirmacion del Pase
 
-- Boletos tipo talon, [referencia Stitch](https://stitch.withgoogle.com/projects/5819539935216841040/screens/a65720d9656a4bcb96e3cee8b9beef5d). El mensaje muestra el folio general una sola vez y solo numeros enteros grandes por boleto, sin los codigos largos. `HFC-HONDA-2026` es el folio preparado para este sorteo.
-- La migracion `20261220120000_hfc_draw_ticket_numbers.sql` asigna numeros persistentes por sorteo a Pistones elegibles; empieza en cero, no reutiliza numeros revocados y no asigna despues del resultado. El correo solo imprime numeros del titular, todos conciliados con el padron. Si este aun no existe, comunica que la numeracion esta pendiente, sin inventarla. Preparado localmente; no se ejecuto la migracion productiva ni se enviaron correos.
+- Boletos de carrera diseñados directamente, sin Stitch. El correo muestra una sola vez el folio general `HFC-HONDA-2026` y el entero de cada Pistón en grande. El reenvío del 20/12 se concilia por titular, no por orden. El correo de emisión normal sigue siendo por Pase.
+- La migración aplicada asigna números persistentes por sorteo desde cero, no reutiliza números revocados ni asigna después del resultado. Sin numeración conciliada se informa estado pendiente. No se ejecutó el sorteo.
+- Lote Ventas en `broskul/hondafestchile`, worktree aislado hfc-rf, HEAD separado sobre main, excluyendo el WIP de desarrollo. Carlos pidió la entrega web y el correo a todos los titulares. Validados PGlite, aislamiento de cuenta y vistas Playwright 320/390/1280, HTML de correo a 320/390/720 y hasta 12 boletos, npm run check y preparación sin envío de 120 mensajes. Recibos de publicación y envío en registro operativo.
 
 - El correo transaccional de emision y reenvio al titular confirma el estado dentro del propio mensaje. Tiene version HTML y texto plano y enlaza a Mi Pit Lane. No incluye retiro, credencial fisica ni check-in. No depende de la plantilla antigua persistida; las otras plantillas no cambian.
 - Las copias tecnicas a un destinatario distinto no incluyen codigos privados. Sin tickets activos y elegibles no se afirma que la participacion este confirmada. Esta mejora no inicia correos ni reenvios por si sola.
@@ -99,8 +98,8 @@ La exportación administrativa genera una fila por Pistón con código de pase, 
 4. La orden queda con `kind: special_pass`, una unidad física y ruta de retorno propia.
 5. Mercado Pago conserva la idempotencia existente y devuelve a `/pases-especiales`.
 6. Con el perfil completo antes del pago, el Pase y sus Pistones se emiten de inmediato una sola vez. El enrolamiento post-pago se conserva como compatibilidad para órdenes históricas incompletas.
-7. El correo HTML `special_pass_issued` confirma beneficios, QR, retiro, Pistones asociados al RUT, reglas de presencia y aviso de no entrada.
-8. Mi Pit Lane muestra Pistones, QR y estados. `/validar-pase` permite consulta, retiro y acceso según autorización.
+7. El correo HTML `special_pass_issued` confirma números conciliados del Pase, folio, regla de presencia y enlace a Mi Pit Lane.
+8. Mi Pit Lane muestra boletos del sorteo y el QR en los detalles. `/validar-pase` permite consulta, retiro y acceso según autorización.
 9. El backoffice permite actualizar niveles, precios, beneficios y retiro, operar pases y exportar Pistones.
 
 ## Persistencia y sorteo auditable
@@ -121,7 +120,7 @@ La exportación administrativa genera una fila por Pistón con código de pase, 
 ## Correos transaccionales
 
 - `special_pass_enrollment`: pago confirmado, nivel/Pistones, enlace y QR de enrolamiento, retiro y aviso destacado.
-- `special_pass_issued`: código y QR del pase, Pistones, retiro, acceso y aviso destacado.
+- `special_pass_issued`: boletos numerados, sin estados internos de acceso ni retiro.
 - `special_pass_winner`: plantilla de notificación de premio con Pistón, instrucciones, plazo, resultados y bases. La llamada telefónica requiere ejecución o integración separada y evidencia de resultado.
 - Las plantillas quedan disponibles en el editor de correos del backoffice.
 
