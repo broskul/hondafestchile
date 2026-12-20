@@ -12,8 +12,8 @@
 
 - El correo transaccional de emision y reenvio al titular confirma el estado dentro del propio mensaje. Tiene version HTML y texto plano y enlaza a Mi Pit Lane. No incluye retiro, credencial fisica ni check-in. No depende de la plantilla antigua persistida; las otras plantillas no cambian.
 - Las copias tecnicas a un destinatario distinto no incluyen codigos privados. Sin tickets activos y elegibles no se afirma que la participacion este confirmada. Esta mejora no inicia correos ni reenvios por si sola.
-- La emisión y el reenvío al correo registrado con boletos numerados abren Mi Pit Lane en modo sorteo, sin formulario para un enlace vigente. El lote del 20/12 ya enviado conserva la URL general: no se puede modificar en destino. No se repite ese lote como parte del cambio de acceso.
-- Ajuste de acceso preparado por Ventas en el worktree aislado `hfc-rf`; no incorpora WIP de desarrollo ni modifica producción. QA local: correo HTML/texto, enlace desde navegador sin sesión, recarga, vencimiento, cambio de correo, revocación y rechazo del token en la API de cuenta. No hay migración ni envíos en el ajuste.
+- La emisión y el reenvío al correo registrado con boletos numerados abren Mi Pit Lane en modo sorteo, sin formulario para un enlace vigente. El lote original del 20/12 conserva la URL general. La campaña correctiva solicitada por Carlos es independiente: `HFC_DRAW_PERSONAL=1` en `scripts/send-draw-confirmations.js` tiene su propia bitácora, consulta el acceso por titular antes de enviar y exige verificar el piloto real en Enviados y en un navegador nuevo.
+- Ajuste de acceso preparado por Ventas en el worktree aislado `hfc-rf`; no incorpora WIP de desarrollo. QA local: correo HTML/texto, enlace desde navegador sin sesión, recarga, vencimiento, cambio de correo, revocación y rechazo del token en la API de cuenta. Sin migración; los accesos de campaña se registran como sesiones acotadas `draw_view` con huellas.
 
 ## Video público · 2026-12-15
 
