@@ -1,0 +1,8 @@
+# Recibo de entrega · 20 de diciembre de 2026
+
+- Responsable: Ventas HFC. Carlos solicitó el diseño directo de carrera en web y correo, y una nueva comunicación a los titulares de Pistones. Trabajo aislado en hfc-rf/Honda Fest Chile, HEAD separado en broskul/hondafestchile, sin incluir el WIP de desarrollo.
+- Commit 37efb83, push único a main. Vercel hondafestchile Production READY, dpl_EqMdzkjZL5eEPLn94NszGEC2sk79, SHA 37efb83c33f43e1ecab8f9461b7fbfd573a48cfa, dominio www.hondafestchile.cl confirmado. [CI](https://github.com/broskul/hondafestchile/actions/runs/50646966412) en cola al cierre.
+- HTML, JS y CSS de Mi Pit Lane HTTP 200 con versiones nuevas; API sin sesión HTTP 401 y private, no-store. Playwright con dos compras sintéticas sobre los recursos publicados: seis números ordenados, un folio y dos detalles independientes a 390 px. No se inició sesión como cliente.
+- Supabase: 489 números únicos de 0 a 488, folio HFC-HONDA-2026, 131 pases vigentes y pagados, 120 titulares conciliados, sin ejecutar el sorteo. La plantilla refleja la fecha anunciada en catálogo y bases: 25/12/2026. No se alteró draw_on histórico del premio.
+- Graph de Ticketera: primer envío validado en Enviados; luego 119 adicionales. Conciliación de remitente, único destinatario por mensaje, asunto, folio y lista exacta de números: 120/120, 489/489, sin duplicados ni avisos de no entrega al corte 16:02 UTC. No certifica lectura ni ubicación en bandeja.
+- No repetir la campaña. Ante una incidencia conciliar antes de reenviar. Vista ficticia en R:/Entregables-Codex/Honda-Fest-Correo-Sorteo-Ejemplo.html.
