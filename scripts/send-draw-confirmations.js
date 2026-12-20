@@ -197,7 +197,7 @@ async function run() {
   check(new Date().toISOString().slice(0, 10) === "2026-12-20", "Fuera de la ventana autorizada");
   const web = await safeFetch(baseUrl + "/mi-pit-lane.js", {});
   const page = await safeFetch(baseUrl + "/mi-pit-lane", {});
-  check(web.ok && page.ok && (await web.text()).includes("function renderDraw()") &&
+  check(web.ok && page.ok && (await web.text()).includes(personal ? "/api/account/draw-tickets" : "function renderDraw(") &&
     (await page.text()).includes('id="pitLaneDraw"'), "Falta publicar Mi Pit Lane");
   if (mode === "--send") {
     check(sent.has(messages[0].id), "Verificar el primero en Enviados");
