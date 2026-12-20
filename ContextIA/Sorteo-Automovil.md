@@ -8,7 +8,10 @@
 
 ## Correo de confirmacion del Pase
 
-- El correo transaccional de emision y reenvio al titular confirma el estado y lista dentro del propio mensaje los codigos completos de los tickets vigentes. Tiene version HTML y texto plano, muestra el codigo del Pase aparte y enlaza a Mi Pit Lane. No incluye retiro, credencial fisica ni check-in. No depende de la plantilla antigua persistida; las otras plantillas no cambian.
+- Boletos tipo talon, [referencia Stitch](https://stitch.withgoogle.com/projects/5819539935216841040/screens/a65720d9656a4bcb96e3cee8b9beef5d). El mensaje muestra el folio general una sola vez y solo numeros enteros grandes por boleto, sin los codigos largos. `HFC-HONDA-2026` es el folio preparado para este sorteo.
+- La migracion `20261220120000_hfc_draw_ticket_numbers.sql` asigna numeros persistentes por sorteo a Pistones elegibles; empieza en cero, no reutiliza numeros revocados y no asigna despues del resultado. El correo solo imprime numeros del titular, todos conciliados con el padron. Si este aun no existe, comunica que la numeracion esta pendiente, sin inventarla. Preparado localmente; no se ejecuto la migracion productiva ni se enviaron correos.
+
+- El correo transaccional de emision y reenvio al titular confirma el estado dentro del propio mensaje. Tiene version HTML y texto plano y enlaza a Mi Pit Lane. No incluye retiro, credencial fisica ni check-in. No depende de la plantilla antigua persistida; las otras plantillas no cambian.
 - Las copias tecnicas a un destinatario distinto no incluyen codigos privados. Sin tickets activos y elegibles no se afirma que la participacion este confirmada. Esta mejora no inicia correos ni reenvios por si sola.
 
 ## Video público · 2026-12-15

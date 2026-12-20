@@ -5,6 +5,7 @@ const { preserveEnrollmentReceipt, findEnrollmentReceipt } = require("./lib/enro
 const { registerSaturdayRefunds } = require("./lib/saturdayRefunds");
 const { isRefundNotification, reconcileOrderRefund } = require("./lib/paymentRefunds");
 const { passParticipation } = require("./lib/passParticipation");
+const { numberedPassTickets } = require("./lib/drawNumbers");
 const dotenv = require("dotenv");
 dotenv.config();
 if (!/^(1|true|yes)$/i.test(String(process.env.HFC_SKIP_LOCAL_ENV || ""))) {
@@ -3271,13 +3272,16 @@ async function sendSpecialPassIssuedEmail({ user, order, pass, config, req = nul
   }
   const recipient = normalizeEmail(to) || user.email;
   const isBuyer = normalizeEmail(recipient) === normalizeEmail(user.email);
+  const participation = isBuyer ? passParticipation(pass, order) : { status: "pending", tickets: [] };
+  const numbering = participation.status === "registered" && storageMode() === "postgres"
+    ? await numberedPassTickets(getPostgresPool(), { passId: pass.id, orderId: order.id, eligibleCodes: participation.tickets })
+    : null;
   const rendered = renderPassParticipationEmail({
     name: user.name || nameFromEmail(user.email),
-    orderId: order.id,
     baseUrl: configuredBaseUrl(req),
     drawDate: config.drawDateLabel,
-    passCode: isBuyer ? pass.code : "",
-    participation: isBuyer ? passParticipation(pass, order) : { status: "pending", tickets: [] }
+    participation,
+    numbering
   });
   const result = assertMailDelivery(
     await sendMail({ to: recipient, subject: rendered.subject, text: rendered.text, html: rendered.html })

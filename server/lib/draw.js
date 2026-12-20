@@ -1,7 +1,7 @@
 const { createHash, randomInt, timingSafeEqual } = require("node:crypto");
 const { getPostgresPool, storageMode } = require("./storage");
+const { automobilePrize: prizeId, numberingAvailable } = require("./drawNumbers");
 
-const prizeId = "hfc-2026-automobile";
 const resultId = "hfc-2026-automobile-panel-result";
 const digest = (value) => createHash("sha256").update(value).digest();
 
@@ -54,11 +54,28 @@ function registerDraw(app) {
         `, [prizeId]);
         result = { ready: rows.length > 0 };
         if (result.ready && req.body.execute === true) {
+          const numbered = await numberingAvailable(db);
+          let tickets = [];
+          if (numbered) {
+            await db.query("select public.hfc_allocate_draw_numbers($1)", [prizeId]);
+            const { rows: registry } = await db.query(`
+              select n.folio, t.piston_id, t.ticket_number as number
+              from public.hfc_draw_numbering n
+              left join public.hfc_draw_ticket_numbers t on t.prize_id = n.prize_id and t.piston_id = any($2::text[])
+              where n.prize_id = $1
+            `, [prizeId, rows.map(({ id }) => id)]);
+            if (registry.length && (registry.length !== rows.length || registry.some((row) => row.number == null))) {
+              throw new Error("El padron de boletos numerados no coincide con la lista de Pistones.");
+            }
+            tickets = registry;
+          }
           const winner = rows[randomInt(rows.length)];
+          const ticket = tickets.find((entry) => entry.piston_id === winner.id);
           result = { winner: { name: winner.name, email: maskEmail(winner.email) } };
           await db.query(
             "insert into public.hfc_settings (id, type, payload) values ($1, $2, $3)",
             [resultId, "draw_result", { id: resultId, type: "draw_result", result, pistonId: winner.id,
+              ...(ticket ? { drawFolio: ticket.folio, ticketNumber: ticket.number } : {}),
               total: rows.length, rosterHash: digest(JSON.stringify(rows.map(({ id }) => id))).toString("hex") }]
           );
         }
