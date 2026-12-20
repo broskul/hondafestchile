@@ -18,6 +18,7 @@ Gestionar acceso de compradores, enrolamiento post-pago con RUT y portal privado
 10. `GET /api/users/purchases` exige bearer de cuenta. Ya no entrega compras ni QR a partir de RUT/correo/teléfono en query string.
 11. La consulta pública de un QR de entrada enmascara al titular. Marcar check-in y ver RUT/contacto exige la clave administrativa del equipo HFC.
 12. Si una orden pagada quedo marcada como perfil completo durante una incidencia, backoffice permite `Reabrir enrolamiento`: invalida el acceso anterior, crea un token nuevo y reenvia la invitacion sin duplicar entradas ni DTE.
+13. El correo con boletos numerados enviado al titular incluye un enlace personal a Mi Pit Lane, válido 30 días. El navegador retira el secreto del fragmento y conserva el acceso solo en esa pestaña. La sesión `draw_view` guarda únicamente la huella del token y queda ligada al correo vigente. Autoriza solo la consulta de números, folio y fecha de boletos vigentes, sin exponer contacto, compras, QR ni datos de la cuenta. Los enlaces anteriores siguen apuntando al acceso general.
 
 ## Archivos clave
 

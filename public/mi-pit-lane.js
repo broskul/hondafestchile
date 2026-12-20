@@ -2,6 +2,7 @@
   let account = { user: null, orders: [] };
   let activeTab = "pending";
   let selectedTab = false;
+  const drawAccessKey = "hfc_draw_access";
 
   function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, (char) => {
@@ -41,23 +42,20 @@
     `;
   }
 
-  function verifiedDraw(pass) {
-    const draw = pass.participation;
+  function verifiedDraw(draw) {
     return draw?.status === "registered" && draw.folio && Array.isArray(draw.numbers) &&
       draw.numbers.length > 0 && draw.numbers.every((number) => Number.isSafeInteger(number) && number >= 0);
   }
 
-  function renderDraw() {
+  function renderDraw(draws = account.orders.filter((order) => order.status === "paid")
+    .flatMap((order) => (order.specialPasses || []).map((pass) => pass.participation))) {
     const node = HFC.$("#pitLaneDraw");
     const groups = new Map();
-    for (const order of account.orders) {
-      if (order.status !== "paid") continue;
-      for (const pass of order.specialPasses || []) {
-        if (!verifiedDraw(pass)) continue;
-        const { folio, numbers, drawDate } = pass.participation;
-        if (!groups.has(folio)) groups.set(folio, { tickets: new Set(), drawDate });
-        for (const number of numbers) groups.get(folio).tickets.add(number);
-      }
+    for (const draw of draws) {
+      if (!verifiedDraw(draw)) continue;
+      const { folio, numbers, drawDate } = draw;
+      if (!groups.has(folio)) groups.set(folio, { tickets: new Set(), drawDate });
+      for (const number of numbers) groups.get(folio).tickets.add(number);
     }
     node.hidden = !groups.size;
     node.innerHTML = Array.from(groups, ([folio, { tickets, drawDate }]) => `
@@ -85,7 +83,7 @@
 
   function renderSpecialPass(pass) {
     const participation = pass.participation;
-    const registered = verifiedDraw(pass);
+    const registered = verifiedDraw(participation);
     const inactive = participation?.status === "inactive";
     const label = inactive ? "Pase no vigente" : "Participación por confirmar";
     return `
@@ -181,27 +179,69 @@
     renderOrders();
   }
 
+  function scrollToPanel(panel) {
+    const header = HFC.$(".site-header");
+    if (header) {
+      const stickyTop = parseFloat(getComputedStyle(header).top) || 0;
+      panel.style.scrollMarginTop = `${Math.ceil(header.getBoundingClientRect().height + stickyTop + 12)}px`;
+    }
+    panel.scrollIntoView({ block: "start", behavior: "instant" });
+  }
+
   async function loadSession(fromEmail) {
     try {
       const data = await HFC.api("/api/account/pit-lane");
       setAccount(data);
       if (data.user && (fromEmail || !HFC.$("#pitLaneDraw").hidden)) {
         const target = HFC.$("#pitLaneDraw").hidden ? "#pitLaneBoard" : "#pitLaneDraw";
-        HFC.$(target).scrollIntoView({ block: "start", behavior: "instant" });
+        scrollToPanel(HFC.$(target));
       }
     } catch {
       renderOrders();
     }
   }
 
+  async function openDrawLink(token) {
+    const login = HFC.$("#pitLaneLoginPanel");
+    const status = HFC.$("#pitLaneDrawStatus");
+    const draw = HFC.$("#pitLaneDraw");
+    login.hidden = true;
+    HFC.$("#pitLaneTabs").hidden = true;
+    HFC.$("#pitLaneList").hidden = true;
+    HFC.setStatus(status, "Abriendo tus boletos…");
+    try {
+      if (!token) throw Object.assign(new Error(), { status: 401 });
+      const data = await HFC.api("/api/account/draw-tickets", { headers: { Authorization: `Bearer ${token}` } });
+      renderDraw(data.draws || []);
+      status.hidden = true;
+      if (draw.hidden) HFC.setStatus(status, "No hay boletos vigentes para mostrar.");
+      scrollToPanel(draw.hidden ? HFC.$("#pitLaneBoard") : draw);
+    } catch (error) {
+      login.hidden = false;
+      if (error.status === 401) {
+        sessionStorage.removeItem(drawAccessKey);
+        HFC.setStatus(HFC.$("#pitLaneStatus"), "Este enlace ya no está disponible. Ingresa para solicitar un nuevo enlace por correo.", true);
+      } else {
+        HFC.setStatus(HFC.$("#pitLaneStatus"), "No pudimos cargar tus boletos. Recarga la página para intentarlo de nuevo.", true);
+      }
+      status.hidden = true;
+      scrollToPanel(login);
+    }
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     const accessParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const drawLink = accessParams.has("boletos") || location.hash === "#mis-boletos";
+    if (accessParams.has("boletos")) {
+      sessionStorage.setItem(drawAccessKey, accessParams.get("boletos"));
+      history.replaceState(null, "", `${location.pathname}${location.search}#mis-boletos`);
+    }
     const accessToken = accessParams.get("access_token");
-    if (accessToken) {
+    if (!drawLink && accessToken) {
       HFC.saveAccountSession({ token: accessToken });
       history.replaceState(null, "", `${location.pathname}${location.search}`);
     }
-    const stored = HFC.getAccountUser();
+    const stored = drawLink ? null : HFC.getAccountUser();
     if (stored) {
       account.user = stored;
       renderUser();
@@ -239,6 +279,7 @@
       }
     });
 
-    loadSession(Boolean(accessToken));
+    if (drawLink) openDrawLink(sessionStorage.getItem(drawAccessKey));
+    else loadSession(Boolean(accessToken));
   });
 })();

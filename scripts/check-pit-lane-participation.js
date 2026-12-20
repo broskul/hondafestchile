@@ -1,5 +1,7 @@
 const assert = require("node:assert/strict");
 const { passParticipation } = require("../server/lib/passParticipation");
+const { createDrawAccess } = require("../server/lib/drawAccess");
+const { renderPassParticipationEmail } = require("../server/lib/emailTemplates");
 
 process.env.HFC_SKIP_LOCAL_ENV = "1";
 const storage = require("../server/lib/storage");
@@ -16,7 +18,7 @@ const pass = {
 const token = "fixture-pit-lane";
 const sessions = [order.userId, "user_other"].map((userId, i) => ({ type: "account", userId, token: i ? "fixture-other" : token }));
 const state = {
-  users: [{ id: order.userId, name: "Comprador de prueba" }, { id: "user_other", name: "Otra cuenta" }],
+  users: [{ id: order.userId, name: "Comprador de prueba", email: "titular@example.test" }, { id: "user_other", name: "Otra cuenta" }],
   orders: [order, { ...order, id: "order_revoked", status: "cancelled_refunded" }, { ...order, id: "order_pending" }],
   specialPasses: [pass,
     { ...pass, id: "pass_revoked", orderId: "order_revoked", code: "PASS-REVOKED", status: "revoked" },
@@ -24,6 +26,9 @@ const state = {
   ],
   sessions, tickets: [], invoices: []
 };
+const direct = createDrawAccess(state.users[0]);
+const expired = createDrawAccess(state.users[0], Date.now() - 31 * 86400000);
+state.sessions.push(direct.session, expired.session);
 storage.readState = async () => state;
 storage.storageMode = () => "postgres";
 storage.getPostgresPool = () => ({
@@ -63,6 +68,31 @@ async function main() {
     assert.equal(purchase("order_demo").folio, "HFC-EJEMPLO-2026");
     assert.deepEqual(purchase("order_revoked"), { status: "inactive" });
     assert.deepEqual(purchase("order_pending"), { status: "pending" });
+    const draw = (bearer) => fetch(root + "/api/account/draw-tickets", {
+      headers: { Authorization: `Bearer ${bearer}` }
+    });
+    for (const denied of [token, expired.token, direct.session.token, "invalid"]) {
+      assert.equal((await draw(denied)).status, 401);
+    }
+    assert.equal((await get(direct.token)).status, 401);
+    const scoped = await draw(direct.token);
+    assert.match(scoped.headers.get("cache-control"), /private, no-store/);
+    assert.deepEqual(await scoped.json(), { draws: [purchase("order_demo")] });
+    const originalEmail = state.users[0].email;
+    state.users[0].email = "nuevo@example.test";
+    assert.equal((await draw(direct.token)).status, 401);
+    state.users[0].email = originalEmail;
+    order.status = "cancelled_refunded";
+    assert.deepEqual(await (await draw(direct.token)).json(), { draws: [] });
+    order.status = "paid";
+
+    const mail = renderPassParticipationEmail({
+      name: state.users[0].name, baseUrl: root,
+      participation: passParticipation(pass, order), numbering: purchase("order_demo"), drawToken: direct.token
+    });
+    const link = mail.html.match(/href="([^"]+\/mi-pit-lane#boletos=[^"]+)"/)?.[1];
+    assert.equal(link, `${root}/mi-pit-lane#boletos=${direct.token}`);
+    assert(mail.text.includes(link));
 
     if (process.env.HFC_PIT_LANE_BROWSER) {
       const { chromium } = require("playwright");
@@ -78,8 +108,8 @@ async function main() {
           assert.deepEqual(await page.locator(".pit-draw-tickets li b").allTextContents(), ["0", "39", "421"]);
           assert(!(await page.locator("#pitLaneDraw").innerText()).includes("HFC-PASE"));
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-          assert(await page.evaluate(() => document.querySelector(".pit-race").getBoundingClientRect().top >=
-            document.querySelector(".site-header").getBoundingClientRect().bottom));
+          await page.waitForFunction(() => document.querySelector(".pit-race").getBoundingClientRect().top >=
+            document.querySelector(".site-header").getBoundingClientRect().bottom, null, { timeout: 4000 });
           assert.equal(await page.locator(".pit-draw-pass[open]").count(), 0);
           if (process.env.HFC_PIT_LANE_SCREENSHOTS) {
             const path = require("node:path");
@@ -89,6 +119,20 @@ async function main() {
           assert.equal(await page.locator(".pit-draw-pass[open]").count(), 1);
           await page.close();
         }
+        const fresh = await browser.newPage({ viewport: { width: 390, height: 850 } });
+        await fresh.goto(link);
+        await fresh.getByText("Participación confirmada", { exact: true }).waitFor();
+        assert.equal(new URL(fresh.url()).hash, "#mis-boletos");
+        assert.equal(await fresh.locator("#pitLaneLoginPanel, #pitLaneTabs, #pitLaneUser").filter({ visible: true }).count(), 0);
+        assert.equal(await fresh.locator(".pit-draw-tickets li").count(), 3);
+        assert(!(await fresh.locator("body").innerText()).includes(state.users[0].email));
+        await fresh.reload();
+        await fresh.getByText("Participación confirmada", { exact: true }).waitFor();
+        await fresh.goto(`${root}/mi-pit-lane#boletos=${expired.token}`);
+        await fresh.reload();
+        await fresh.getByText("Este enlace ya no está disponible.", { exact: false }).waitFor();
+        assert(await fresh.locator("#pitLaneLoginPanel").isVisible());
+        await fresh.close();
       } finally { await browser.close(); }
     }
     console.log("Mi Pit Lane: tres tickets registrados visibles solo con la cuenta titular.");
@@ -96,4 +140,4 @@ async function main() {
     await new Promise((resolve) => server.close(resolve));
   }
 }
-main().catch((error) => { console.error(error.message); process.exitCode = 1; });
+main().catch((error) => { console.error(error.stack); process.exitCode = 1; });

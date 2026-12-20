@@ -6,6 +6,7 @@ const { registerSaturdayRefunds } = require("./lib/saturdayRefunds");
 const { isRefundNotification, reconcileOrderRefund } = require("./lib/paymentRefunds");
 const { passParticipation } = require("./lib/passParticipation");
 const { numberedPassTickets, accountDrawTickets } = require("./lib/drawNumbers");
+const { createDrawAccess, drawAccessUser } = require("./lib/drawAccess");
 const dotenv = require("dotenv");
 dotenv.config();
 if (!/^(1|true|yes)$/i.test(String(process.env.HFC_SKIP_LOCAL_ENV || ""))) {
@@ -3276,12 +3277,23 @@ async function sendSpecialPassIssuedEmail({ user, order, pass, config, req = nul
   const numbering = participation.status === "registered" && storageMode() === "postgres"
     ? await numberedPassTickets(getPostgresPool(), { passId: pass.id, orderId: order.id, eligibleCodes: participation.tickets })
     : null;
+  let drawToken = "";
+  if (numbering && pass.userId === user.id && order.userId === user.id) {
+    await updateState((state) => {
+      const owner = state.users.find((candidate) => candidate.id === user.id && normalizeEmail(candidate.email) === normalizeEmail(recipient));
+      if (!owner) return;
+      const access = createDrawAccess(owner);
+      state.sessions.push(access.session);
+      drawToken = access.token;
+    });
+  }
   const rendered = renderPassParticipationEmail({
     name: user.name || nameFromEmail(user.email),
     baseUrl: configuredBaseUrl(req),
     drawDate: config.drawDateLabel,
     participation,
-    numbering
+    numbering: drawToken ? numbering : null,
+    drawToken
   });
   const result = assertMailDelivery(
     await sendMail({ to: recipient, subject: rendered.subject, text: rendered.text, html: rendered.html })
@@ -4753,6 +4765,29 @@ app.get("/api/account/pit-lane", async (req, res, next) => {
       user: publicUser(user),
       orders: await accountOrdersForUser(state, user, req)
     });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get("/api/account/draw-tickets", async (req, res, next) => {
+  try {
+    res.set("Cache-Control", "private, no-store");
+    const token = bearerToken(req);
+    const unauthorized = () => res.status(401).json({ message: "El enlace ya no está disponible." });
+    if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return unauthorized();
+    const state = await readState();
+    const user = drawAccessUser(state, token);
+    if (!user) return unauthorized();
+    const paid = new Map(state.orders.filter((order) => order.userId === user.id && order.status === "paid")
+      .map((order) => [order.id, order]));
+    const passes = (state.specialPasses || []).filter((pass) => pass.userId === user.id && paid.has(pass.orderId))
+      .map((pass) => ({ ...pass, participation: passParticipation(pass, paid.get(pass.orderId)) }))
+      .filter((pass) => pass.participation.status === "registered");
+    if (storageMode() !== "postgres") return res.status(503).json({ message: "No pudimos cargar tus boletos." });
+    const numbered = await accountDrawTickets(getPostgresPool(), user.id, passes);
+    const drawDate = specialPassConfigFromState(state).drawDateLabel;
+    return res.json({ draws: [...numbered.values()].map((numbers) => ({ ...numbers, drawDate, status: "registered" })) });
   } catch (error) {
     next(error);
   }

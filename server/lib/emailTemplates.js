@@ -408,7 +408,7 @@ function raceTicket(number) {
   ].join("");
 }
 
-function raceConfirmation({ name, numbers, folio, account, presence, statement, root }) {
+function raceConfirmation({ name, numbers, folio, account, presence, statement, root, direct }) {
   const heading = numbers.length === 1 ? "Tu boleto para el sorteo" : "Tus boletos para el sorteo";
   return [
     '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
@@ -431,6 +431,7 @@ function raceConfirmation({ name, numbers, folio, account, presence, statement, 
     numbers.map(raceTicket).join(""),
     `<p style="margin:18px 0;">${escapeHtml(presence)}</p>`,
     `<p style="margin:0 0 14px;">${emailButton(escapeHtml(account), "Ver mis boletos en Mi Pit Lane")}</p>`,
+    direct ? '<p style="margin:0 0 14px;color:#535a67;font-size:13px;">Tu enlace es personal y dura 30 días. No lo compartas.</p>' : "",
     `<a style="color:#424855;font-size:14px;" href="${escapeHtml(root)}/bases-sorteo-honda">Consultar las bases del sorteo</a>`,
     '<p style="margin:22px 0 0;">¡Mucha suerte!</p><p style="margin:12px 0 0;"><strong>Equipo Honda Fest Chile</strong></p></td></tr>',
     '<tr><td bgcolor="#f7f7f8" style="padding:16px 20px;font:13px/1.5 Arial,sans-serif;color:#535a67;border-top:1px solid #dedfe2;">',
@@ -439,7 +440,7 @@ function raceConfirmation({ name, numbers, folio, account, presence, statement, 
   ].join("");
 }
 
-function renderPassParticipationEmail({ name, participation, numbering, baseUrl, drawDate }) {
+function renderPassParticipationEmail({ name, participation, numbering, baseUrl, drawDate, drawToken }) {
   const numbers = numbering?.numbers || [];
   const registered = participation.status === "registered" && participation.tickets.length > 0;
   const numbered = registered && /^[A-Z0-9-]+$/.test(numbering?.folio || "") &&
@@ -458,7 +459,8 @@ function renderPassParticipationEmail({ name, participation, numbering, baseUrl,
     "No necesitas estar presente. Si ganas, te contactaremos por correo y teléfono."
   ].filter(Boolean).join(" ");
   const root = baseUrl.replace(/\/$/, "");
-  const account = root + "/mi-pit-lane";
+  const direct = numbered && /^[A-Za-z0-9_-]{43}$/.test(drawToken || "");
+  const account = root + "/mi-pit-lane" + (direct ? `#boletos=${drawToken}` : "");
   const subject = numbered ? `Ya estás participando: ${numbers.length === 1 ? "tu boleto" : `tus ${numbers.length} boletos`} para el sorteo del Honda`
     : `${title} | Honda Fest Chile`;
   return {
@@ -468,11 +470,12 @@ function renderPassParticipationEmail({ name, participation, numbering, baseUrl,
       ...(numbered ? [`Folio del sorteo: ${numbering.folio}`, numbers.map((number) => `Boleto N.º ${number}`).join("\n")] : []),
       ...(numbered ? [presence] : []),
       `Ver mi compra en Mi Pit Lane: ${account}`,
+      ...(direct ? ["Tu enlace es personal y dura 30 días. No lo compartas."] : []),
       ...(numbered ? [`Bases del sorteo: ${root}/bases-sorteo-honda`] : []),
       "El Pase no reemplaza una entrada al evento.",
       "Saludos,\nTicketera Honda Fest Chile"
     ].join("\n\n"),
-    html: numbered ? raceConfirmation({ name, numbers, folio: numbering.folio, account, presence, statement, root }) : emailShell({
+    html: numbered ? raceConfirmation({ name, numbers, folio: numbering.folio, account, presence, statement, root, direct }) : emailShell({
       preheader: statement,
       eyebrow: "Sorteo del Honda",
       title,

@@ -1,5 +1,7 @@
 .pit-lane-section:has(#pitLaneLoginPanel[hidden]) { grid-template-columns: minmax(0, 1fr); }
 #pitLaneLoginPanel[hidden] { display: none; }
+#pitLaneTabs[hidden], #pitLaneList[hidden], #pitLaneUser[hidden] { display: none; }
+#pitLaneLoginPanel { scroll-margin-top: 92px; }
 #pitLaneBoard { scroll-margin-top: 92px; min-width: 0; }
 #pitLaneDraw { min-width: 0; scroll-margin-top: 92px; }
 body:has(#pitLaneDraw:not([hidden])) .floating-actions { display: none; }
