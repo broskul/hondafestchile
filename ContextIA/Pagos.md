@@ -13,6 +13,12 @@
 - El primer aviso se reserva en la misma transacción de PostgreSQL que actualiza el estado de pago. El correo se despacha después del commit y se marca como enviado o incierto. Incluso si concurren llamadas o se pierde el acuse no se reenvía solo; conciliar en Enviados. Una confirmación de compra posterior sigue su propio flujo.
 - El correo automático usa `renderPaymentStatusEmail` con el estado conciliado; no toma el texto anterior del editor de campañas.
 
+### Publicación del ajuste · 22/12/2026
+
+- Carlos autorizó implementar, probar y publicar. Ventas trabajó en `hfc-rf`, sin incorporar WIP del checkout de desarrollo. Commit `82c9eb6` y push único a `main` de `broskul/hondafestchile`.
+- Verificado antes del push: flujo HTTP de webhook/sincronización concurrentes, pendiente/rechazado/cancelado, retorno no confirmado, acuse incierto, regresión de reembolsos, sintaxis y navegación móvil desde el HTML al ancla de compra. Mercado Pago y correo simulados en QA.
+- Vercel `hondafestchile`, Production READY: `dpl_CRqayXgu76m2DcDM7tKwKNeoHZ4a`, SHA `82c9eb6c5c17cd0c4b973a97141ac2a011b3c4a1` servido por `www.hondafestchile.cl`. Respuestas 200 en página, JS y salud del checkout. [CI](https://github.com/broskul/hondafestchile/actions/runs/51153058060) en cola al verificar. Sin cobros ni correos reales nuevos.
+
 ## Originales fotográficos · 2026-12-15
 
 Ver [Compra-Fotos](Compra-Fotos.md). La galería no requiere pagos. El checkout de fotos queda cerrado hasta verificación real. Usa precio servidor de $1.000 CLP por JPEG, token activo, retorno a `/fotos` y webhook firmado independiente. No crea entradas ni Pistones y no modifica la elección del token de la ticketera. El flujo de fotos no emite DTE todavía.
