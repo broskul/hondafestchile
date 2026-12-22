@@ -799,7 +799,8 @@
       return;
     }
 
-    const retryUrl = data.retryUrl || order.checkoutUrl || "/carrito";
+    const isPass = order.kind === "special_pass";
+    const retryUrl = isPass ? "/pases-especiales#comprar" : data.retryUrl || order.checkoutUrl || "/carrito";
     const supportEventName = orderEventNameForSupport(order);
     const whatsappUrl =
       data.whatsappUrl ||
@@ -807,13 +808,19 @@
     if (order.status === "payment_failed") {
       setStatus(
         statusElement,
-        `<strong>Compra no finalizada.</strong><br />Te enviamos un correo para que puedas intentar nuevamente. Si tienes problemas con el pago, orden, QR o entrada, escribe a soporte de ticketera.
+        `<strong>${data.payment?.status === "rejected" ? "Tu pago fue rechazado." : "Compra no finalizada."}</strong><br />Puedes volver a intentarlo o consultar a soporte.
         <div class="status-actions">
           <a class="button primary" href="${escapeHtml(retryUrl)}">Intentar nuevamente</a>
           <a class="button secondary" href="${escapeHtml(whatsappUrl)}" target="_blank" rel="noreferrer">Ayuda compra</a>
         </div>`,
         true
       );
+      return;
+    }
+
+    if (isPass && order.status === "payment_pending") {
+      setStatus(statusElement, `<strong>Tu pago está pendiente.</strong><br />Espera la confirmación de Mercado Pago antes de volver a pagar.
+        <div class="status-actions"><a class="button secondary" href="${escapeHtml(whatsappUrl)}" target="_blank" rel="noreferrer">Ayuda compra</a></div>`);
       return;
     }
 

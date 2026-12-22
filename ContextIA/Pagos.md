@@ -1,5 +1,18 @@
 # Pagos
 
+## Diagnóstico de rechazos de Pistones · 22/12/2026
+
+- 13–22/12, según fecha de creación en Santiago: 22 órdenes pagadas ($225.000 brutos), todas con pase vigente; 14 vencidas y 7 fallidas de un solo comprador. El 22/12 se cruzaron con la API de Énfasis dos pagos aprobados, $15.000 y 4 Pistones emitidos. No se detectó una caída general en ese corte.
+- Las órdenes informadas del 13 y 19/12 y los otros intentos del mismo comprador (7 en total) tienen `cc_rejected_high_risk` confirmado por Mercado Pago, sin aprobación ni pase. Los dos pagos del segundo comprador identificables el 29/11 tienen `cc_rejected_bad_filled_security_code`; no apareció un intento más reciente asociado a ese perfil.
+- Se confirmaron dos correos en Enviados por cada una de las cuatro órdenes examinadas, con «compra pendiente» pese a rechazo y CTA a `/carrito`. `retryCheckoutUrl` usa el carrito general si no hay URL de checkout; `sendPaymentRetryEmail` comprueba que no se haya enviado y registra el éxito después del envío, sin reserva previa frente a las distintas rutas que lo llaman. La carrera es una hipótesis respaldada por el flujo, no trazada para cada envío.
+- Recomendación: dirigir reintentos de Pases a `/pases-especiales#comprar`, diferenciar rechazo de pendiente y reservar el aviso atómicamente antes de enviarlo. Solo diagnóstico en lectura: no se modificaron pagos ni se enviaron correos.
+
+## Aviso de pago confirmado por el proveedor
+
+- Brick, sincronización y webhook comparten el mismo aviso después de persistir el pago validado. El retorno del navegador no manda correo ni reemplaza un estado confirmado. Rechazado/cancelado ofrece reintento; pendiente pide esperar y no volver a pagar. En Pases el botón dirige a `/pases-especiales#comprar`, sin reutilizar el carrito ni un checkout previo. No se emiten avisos de reintento por devoluciones ni contracargos.
+- El primer aviso se reserva en la misma transacción de PostgreSQL que actualiza el estado de pago. El correo se despacha después del commit y se marca como enviado o incierto. Incluso si concurren llamadas o se pierde el acuse no se reenvía solo; conciliar en Enviados. Una confirmación de compra posterior sigue su propio flujo.
+- El correo automático usa `renderPaymentStatusEmail` con el estado conciliado; no toma el texto anterior del editor de campañas.
+
 ## Originales fotográficos · 2026-12-15
 
 Ver [Compra-Fotos](Compra-Fotos.md). La galería no requiere pagos. El checkout de fotos queda cerrado hasta verificación real. Usa precio servidor de $1.000 CLP por JPEG, token activo, retorno a `/fotos` y webhook firmado independiente. No crea entradas ni Pistones y no modifica la elección del token de la ticketera. El flujo de fotos no emite DTE todavía.

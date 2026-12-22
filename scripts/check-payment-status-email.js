@@ -1,0 +1,129 @@
+const assert = require("node:assert/strict");
+const { setTimeout: wait } = require("node:timers/promises");
+process.env.HFC_SKIP_LOCAL_ENV = "1";
+const storage = require("../server/lib/storage");
+const mp = require("../server/lib/mercadopago");
+const mailer = require("../server/lib/mailer");
+
+const orders = ["reject", "pending", "return", "uncertain", "legacy", "reversal"].map((kind) => ({
+  id: "order_" + kind, status: "created", kind: "special_pass", userId: "user_fixture",
+  total: 25000, checkoutUrl: "https://checkout.example.invalid/stale",
+  items: [{ ticketTypeName: "Pase de 9 Pistones", eventName: "Honda Fest Chile", quantity: 1, total: 25000 }],
+  ...(kind === "legacy" ? { paymentRetryEmailSentAt: "2026-12-19T00:00:00Z" } : {})
+}));
+const state = {
+  orders, payments: [], audit: [], specialPasses: [], tickets: [], invoices: [], settings: [],
+  users: [{ id: "user_fixture", email: "owner@example.invalid", name: "Titular <prueba>" }],
+  sessions: [{ token: "fixture-session", type: "account", userId: "user_fixture" }],
+  emailLogs: [], emailTemplates: [{ id: "payment_failed_retry", subject: "Compra pendiente antigua" }]
+};
+const payments = new Map();
+function fixturePayment(order, id, status) {
+  payments.set(String(id), {
+    id, external_reference: order.id, transaction_amount: 25000, currency_id: "CLP", status, live_mode: true
+  });
+}
+fixturePayment(orders[0], 101, "rejected");
+fixturePayment(orders[1], 102, "in_process");
+fixturePayment(orders[3], 103, "cancelled");
+fixturePayment(orders[4], 104, "rejected");
+fixturePayment(orders[5], 105, "charged_back");
+const messages = [];
+let enterMail, releaseMail;
+const firstAtProvider = new Promise((resolve) => { enterMail = resolve; });
+const firstRelease = new Promise((resolve) => { releaseMail = resolve; });
+
+// Snapshot reads and a serialized transaction queue, like the state-write lock.
+let queue = Promise.resolve();
+storage.readState = async () => structuredClone(state);
+storage.storageMode = () => "postgres";
+storage.verifyCheckoutStorage = async () => {};
+storage.checkoutStorageReady = () => true;
+storage.updateState = (callback) => {
+  const write = queue.then(() => callback(state));
+  queue = write.catch(() => {});
+  return write;
+};
+mp.verifyWebhookSignature = () => ({ valid: true, checked: true });
+mp.getPayment = async (id) => structuredClone(payments.get(String(id)));
+mailer.sendMail = async (mail) => {
+  messages.push(mail);
+  if (mail.text.includes(orders[0].id)) {
+    assert.equal(orders[0].paymentRetryEmailStatus, "reserved");
+    enterMail();
+    await firstRelease;
+  }
+  if (mail.text.includes(orders[3].id)) throw new Error("Fixture: lost acknowledgement");
+  return { delivered: true, mode: "fixture" };
+};
+const app = require("../server/index");
+
+async function main() {
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  const root = `http://127.0.0.1:${server.address().port}`;
+  process.env.PUBLIC_BASE_URL = root;
+  const post = (path, body) => fetch(root + path, {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer fixture-session" },
+    body: JSON.stringify(body), signal: AbortSignal.timeout(8000)
+  });
+  const hook = (id) => post("/api/webhooks/mercadopago?type=payment&data.id=" + id, { type: "payment", data: { id } });
+  try {
+    const first = hook(101);
+    await Promise.race([firstAtProvider, first.then(async (r) => { throw Error("No notice: " + r.status + " " + await r.text()); }), wait(5000).then(() => { throw Error("No notice"); })]);
+    const sync = await post("/api/orders/" + orders[0].id + "/sync-payment", { paymentId: 101 });
+    assert.equal(sync.status, 200);
+    assert.equal(messages.length, 1);
+    releaseMail();
+    assert.equal((await first).status, 200);
+    assert.equal(orders[0].paymentRetryEmailStatus, "sent");
+    const rejected = messages[0];
+    assert.match(rejected.subject, /pago fue rechazado/);
+    assert.match(rejected.html, /Titular &lt;prueba&gt;/);
+    assert(rejected.html.includes(`href="${root}/pases-especiales#comprar"`));
+    assert(!rejected.html.includes("/carrito") && !rejected.html.includes("stale"));
+
+    assert.equal((await post("/api/orders/" + orders[0].id + "/checkout-return", { status: "failure" })).status, 200);
+    assert.equal(orders[0].payment.status, "rejected");
+    assert.equal((await post("/api/orders/" + orders[2].id + "/checkout-return", { status: "failure" })).status, 200);
+    assert.equal(messages.length, 1);
+    assert.equal((await hook(102)).status, 200);
+    const pending = messages[1];
+    assert.match(pending.subject, /pago está pendiente/);
+    assert.match(pending.html, /no vuelvas a pagar/);
+    assert(!pending.html.includes("Intentar nuevamente"));
+    fixturePayment(orders[1], 102, "rejected");
+    assert.equal((await hook(102)).status, 200);
+    assert.equal(messages.length, 2);
+
+    delete process.env.PUBLIC_BASE_URL;
+    process.env.VERCEL_ENV = "production";
+    assert.equal((await hook(103)).status, 200);
+    delete process.env.VERCEL_ENV;
+    process.env.PUBLIC_BASE_URL = root;
+    assert.equal(orders[3].paymentRetryEmailStatus, "uncertain");
+    assert.equal((await hook(103)).status, 200);
+    assert.equal((await hook(104)).status, 200);
+    assert.equal((await hook(105)).status, 200);
+    assert.equal(messages.length, 3);
+    assert.match(messages[2].subject, /pago fue cancelado/);
+    assert(messages[2].html.includes('href="https://www.hondafestchile.cl/pases-especiales#comprar"'));
+
+    if (process.env.HFC_PAYMENT_BROWSER) {
+      const browser = await require("playwright").chromium.launch();
+      try {
+        const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+        await page.route("**/*", (route) => route.request().url().startsWith(root) ? route.continue() : route.abort());
+        await page.setContent(rejected.html);
+        await page.getByRole("link", { name: "Intentar nuevamente" }).click();
+        assert.equal(page.url(), root + "/pases-especiales#comprar");
+        assert.equal(await page.locator("#comprar").count(), 1);
+      } finally { await browser.close(); }
+    }
+    console.log("Avisos: rechazado, pendiente, cancelado, reintento de Pistones, concurrencia y acuse incierto verificados.");
+  } finally {
+    releaseMail();
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+main().catch((error) => { console.error(error.stack); process.exitCode = 1; });

@@ -408,6 +408,38 @@ function raceTicket(number) {
   ].join("");
 }
 
+function renderPaymentStatusEmail({ name, event, orderId, itemRows, kind, retryUrl, whatsappUrl }) {
+  const pending = kind === "pending";
+  const title = pending ? "Tu pago está pendiente" : kind === "rejected" ? "Tu pago fue rechazado" : "Tu pago fue cancelado";
+  const message = pending
+    ? "Mercado Pago todavía no confirma tu pago. Espera la confirmación y no vuelvas a pagar esta orden."
+    : kind === "rejected"
+      ? "Mercado Pago rechazó el pago y la compra no se completó."
+      : "El pago se canceló y la compra no se completó.";
+  const safeEvent = escapeHtml(event);
+  const safeRetry = escapeHtml(retryUrl);
+  const safeHelp = escapeHtml(whatsappUrl);
+  return {
+    subject: `${title} | ${event}`,
+    text: [
+      `Hola ${name},`,
+      `${message}\nOrden: ${orderId}\n${itemRows.text}`,
+      ...(!pending ? [`Intentar nuevamente: ${retryUrl}`] : []),
+      `Ayuda por WhatsApp: ${whatsappUrl}`
+    ].join("\n\n"),
+    html: renderTemplateString(emailShell({
+      preheader: message,
+      eyebrow: safeEvent,
+      title,
+      intro: `Hola ${escapeHtml(name)},<br><br>${message}`,
+      content: orderSummaryBlock() + orderItemsTable() +
+        (!pending ? `<p style="margin:0 0 12px;">${emailButton(safeRetry, "Intentar nuevamente")}</p>` : "") +
+        `<p style="margin:0;">${emailButton(safeHelp, "Ayuda por WhatsApp", "dark")}</p>`,
+      organizer: "2026 Énfasis Eventos SpA"
+    }), { order_id: escapeHtml(orderId), order_items_html: itemRows.html })
+  };
+}
+
 function raceConfirmation({ name, numbers, folio, account, presence, statement, root, direct }) {
   const heading = numbers.length === 1 ? "Tu boleto para el sorteo" : "Tus boletos para el sorteo";
   return [
@@ -548,6 +580,7 @@ function ticketEmailVariables({ user, order, event, tickets = [], invoice, baseU
 
 module.exports = {
   renderPassParticipationEmail,
+  renderPaymentStatusEmail,
   defaultEmailTemplates,
   findTemplate,
   mergeTemplates,
