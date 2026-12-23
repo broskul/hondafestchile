@@ -408,7 +408,7 @@ function raceTicket(number) {
   ].join("");
 }
 
-function renderPaymentStatusEmail({ name, event, orderId, itemRows, kind, retryUrl, whatsappUrl }) {
+function renderPaymentStatusEmail({ name, event, orderId, itemRows, kind, retryUrl, whatsappUrl, transfer }) {
   const pending = kind === "pending";
   const title = pending ? "Tu pago está pendiente" : kind === "rejected" ? "Tu pago fue rechazado" : "Tu pago fue cancelado";
   const message = pending
@@ -419,12 +419,29 @@ function renderPaymentStatusEmail({ name, event, orderId, itemRows, kind, retryU
   const safeEvent = escapeHtml(event);
   const safeRetry = escapeHtml(retryUrl);
   const safeHelp = escapeHtml(whatsappUrl);
+  const details = !pending && transfer ? [
+    ["Titular", transfer.holder], ["RUT", transfer.rut], ["Banco", transfer.bank],
+    ["Tipo", transfer.type], ["N.º de cuenta", transfer.number],
+    ["Monto", `$${transfer.amount.toLocaleString("es-CL")} CLP`]
+  ] : [];
+  const instructions = details.length
+    ? `Envía el comprobante a ${transfer.email} con el número de orden ${orderId} antes del ${transfer.closes}. El correo no confirma la compra: Ticketera debe verificar el abono. Si transfieres, no vuelvas a pagar en línea.`
+    : "";
+  const transferText = details.length ? ["Alternativa: transferencia", details.map(([k, v]) => `${k}: ${v}`).join("\n"), instructions].join("\n") : "";
+  const transferHtml = details.length ? [
+    '<div style="border-top:1px solid #e4e5df;margin:20px 0;padding-top:16px;">',
+    '<h2 style="font-size:19px;margin:0 0 8px;">Pagar por transferencia</h2>',
+    `<p style="line-height:1.5;margin:0 0 12px;">${details.map(([k, v]) => `<strong>${escapeHtml(k)}:</strong> ${escapeHtml(v)}`).join("<br>")}</p>`,
+    `<p style="line-height:1.5;margin:0 0 12px;">${escapeHtml(instructions)}</p>`,
+    emailButton(`mailto:${escapeHtml(transfer.email)}?subject=${encodeURIComponent("Comprobante de transferencia " + orderId)}`, "Enviar comprobante", "dark"), '</div>'
+  ].join("") : "";
   return {
     subject: `${title} | ${event}`,
     text: [
       `Hola ${name},`,
       `${message}\nOrden: ${orderId}\n${itemRows.text}`,
       ...(!pending ? [`Intentar nuevamente: ${retryUrl}`] : []),
+      ...(transferText ? [transferText] : []),
       `Ayuda por WhatsApp: ${whatsappUrl}`
     ].join("\n\n"),
     html: renderTemplateString(emailShell({
@@ -433,7 +450,7 @@ function renderPaymentStatusEmail({ name, event, orderId, itemRows, kind, retryU
       title,
       intro: `Hola ${escapeHtml(name)},<br><br>${message}`,
       content: orderSummaryBlock() + orderItemsTable() +
-        (!pending ? `<p style="margin:0 0 12px;">${emailButton(safeRetry, "Intentar nuevamente")}</p>` : "") +
+        (!pending ? `<p style="margin:0 0 12px;">${emailButton(safeRetry, "Intentar nuevamente")}</p>` : "") + transferHtml +
         `<p style="margin:0;">${emailButton(safeHelp, "Ayuda por WhatsApp", "dark")}</p>`,
       organizer: "2026 Énfasis Eventos SpA"
     }), { order_id: escapeHtml(orderId), order_items_html: itemRows.html })

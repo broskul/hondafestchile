@@ -812,7 +812,7 @@
         <div class="status-actions">
           <a class="button primary" href="${escapeHtml(retryUrl)}">Intentar nuevamente</a>
           <a class="button secondary" href="${escapeHtml(whatsappUrl)}" target="_blank" rel="noreferrer">Ayuda compra</a>
-        </div>`,
+        </div>${bankTransferDetails(order)}`,
         true
       );
       return;
@@ -832,6 +832,23 @@
         <a class="button ghost-light" href="${escapeHtml(whatsappUrl)}" target="_blank" rel="noreferrer">Ayuda compra</a>
       </div>`
     );
+  }
+
+  function bankTransferDetails(order) {
+    const t = order.transfer;
+    if (!t) return "";
+    const rows = [
+      ["Titular", t.holder], ["RUT", t.rut], ["Banco", t.bank], ["Tipo", t.type],
+      ["N.º de cuenta", t.number], ["Monto", formatCurrency(t.amount)]
+    ];
+    const subject = encodeURIComponent("Comprobante de transferencia " + order.id);
+    return `<details style="margin-top:16px;">
+      <summary><strong>Pagar por transferencia</strong></summary>
+      <p>${rows.map(([k, v]) => `<strong>${k}:</strong> ${escapeHtml(v)}`).join("<br>")}</p>
+      <p>Envía el comprobante a <strong>${escapeHtml(t.email)}</strong> e indica la orden <strong>${escapeHtml(order.id)}</strong> antes del ${escapeHtml(t.closes)}.</p>
+      <p>Ticketera debe verificar el abono antes de confirmar la compra. Si transfieres, no vuelvas a pagar en línea.</p>
+      <a class="button secondary" href="mailto:${escapeHtml(t.email)}?subject=${subject}">Enviar comprobante</a>
+    </details>`;
   }
 
   function orderEventNameForSupport(order) {

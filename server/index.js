@@ -7,6 +7,7 @@ const { isRefundNotification, reconcileOrderRefund } = require("./lib/paymentRef
 const { passParticipation } = require("./lib/passParticipation");
 const { numberedPassTickets, accountDrawTickets } = require("./lib/drawNumbers");
 const { createDrawAccess, drawAccessUser } = require("./lib/drawAccess");
+const { transferFallback } = require("./lib/transferFallback");
 const dotenv = require("dotenv");
 dotenv.config();
 if (!/^(1|true|yes)$/i.test(String(process.env.HFC_SKIP_LOCAL_ENV || ""))) {
@@ -1007,6 +1008,7 @@ function publicOrder(order) {
     paymentStatus: order.payment?.status || null,
     paymentProvider: order.payment?.provider || null,
     paymentId: order.payment?.paymentId || null,
+    ...(!orderIsCancelledOrRefunded(order) && order.status === "payment_failed" ? { transfer: transferFallback(order) } : {}),
     checkoutUrl: order.checkoutUrl,
     invoiceStatus: order.invoiceStatus,
     invoiceError: order.invoiceError || null,
@@ -3381,6 +3383,7 @@ function claimPaymentStatusNotice(state, order, payment) {
     orderId: order.id,
     itemRows: orderItemsTemplateRows(items),
     kind,
+    transfer: transferFallback(order),
     retryUrl: retryCheckoutUrl(order),
     whatsappUrl: supportWhatsappUrl(order)
   });

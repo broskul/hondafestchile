@@ -9,6 +9,10 @@
 
 ## Aviso de pago confirmado por el proveedor
 
+- Alternativa temporal hasta el 25/12/2026 a las 23:59 de Santiago: un rechazo o cancelación confirmados por Mercado Pago en entradas o Pases ofrece transferencia a la cuenta vista de Énfasis y pide enviar el comprobante con folio de orden a `hondafestchile@prof3sional.com`. No aparece en pago pendiente ni en un retorno sin ID real. Un comprobante recibido no aprueba la compra; hay que conciliar el abono. El plazo queda impreso en los correos ya enviados.
+- Exchange Online RBAC de aplicación (solo `Application Mail.Read` en ese buzón compartido, sin permiso general en Entra). Prueba real de Graph: HTTP 200 en buzón autorizado y 403 en otro buzón. Certificado con clave privada no exportable desde Windows, vence el 26/12 a las 00:05 Santiago; no se usó secreto de cliente.
+- Revisión local con `scripts/check-transfer-receipts.ps1` (operativo no desplegado), cada tres horas entre 08:00 y 23:00 de Santiago, y última revisión el viernes 25 a las 23:59. Bitácora local por ID inmutable, sin lectura de archivos adjuntos ni modificaciones en buzón u órdenes. Automatizaciones separadas del informe de ventas; el corte final las retira. Primera consulta: cero candidatos.
+
 - Brick, sincronización y webhook comparten el mismo aviso después de persistir el pago validado. El retorno del navegador no manda correo ni reemplaza un estado confirmado. Rechazado/cancelado ofrece reintento; pendiente pide esperar y no volver a pagar. En Pases el botón dirige a `/pases-especiales#comprar`, sin reutilizar el carrito ni un checkout previo. No se emiten avisos de reintento por devoluciones ni contracargos.
 - El primer aviso se reserva en la misma transacción de PostgreSQL que actualiza el estado de pago. El correo se despacha después del commit y se marca como enviado o incierto. Incluso si concurren llamadas o se pierde el acuse no se reenvía solo; conciliar en Enviados. Una confirmación de compra posterior sigue su propio flujo.
 - El correo automático usa `renderPaymentStatusEmail` con el estado conciliado; no toma el texto anterior del editor de campañas.

@@ -4,6 +4,9 @@ process.env.HFC_SKIP_LOCAL_ENV = "1";
 const storage = require("../server/lib/storage");
 const mp = require("../server/lib/mercadopago");
 const mailer = require("../server/lib/mailer");
+const transfer = require("../server/lib/transferFallback");
+const realTransferFallback = transfer.transferFallback;
+transfer.transferFallback = (order) => realTransferFallback(order, Date.parse("2026-12-24T12:00:00Z"));
 
 const orders = ["reject", "pending", "return", "uncertain", "legacy", "reversal"].map((kind) => ({
   id: "order_" + kind, status: "created", kind: "special_pass", userId: "user_fixture",
@@ -82,16 +85,24 @@ async function main() {
     assert.match(rejected.html, /Titular &lt;prueba&gt;/);
     assert(rejected.html.includes(`href="${root}/pases-especiales#comprar"`));
     assert(!rejected.html.includes("/carrito") && !rejected.html.includes("stale"));
+    assert.match(rejected.html, /1042779219/);
+    assert.match(rejected.text, /hondafestchile@prof3sional\.com/);
+    assert.equal((await sync.json()).order.transfer.amount, 25000);
+    assert.equal(realTransferFallback(orders[0], Date.parse("2026-12-26T02:59:59Z")).amount, 25000);
+    assert.equal(realTransferFallback(orders[0], Date.parse("2026-12-26T03:00:00Z")), null);
 
     assert.equal((await post("/api/orders/" + orders[0].id + "/checkout-return", { status: "failure" })).status, 200);
     assert.equal(orders[0].payment.status, "rejected");
-    assert.equal((await post("/api/orders/" + orders[2].id + "/checkout-return", { status: "failure" })).status, 200);
+    const unconfirmed = await post("/api/orders/" + orders[2].id + "/checkout-return", { status: "failure" });
+    assert.equal(unconfirmed.status, 200);
+    assert.equal((await unconfirmed.json()).order.transfer, null);
     assert.equal(messages.length, 1);
     assert.equal((await hook(102)).status, 200);
     const pending = messages[1];
     assert.match(pending.subject, /pago está pendiente/);
     assert.match(pending.html, /no vuelvas a pagar/);
     assert(!pending.html.includes("Intentar nuevamente"));
+    assert(!pending.html.includes("1042779219"));
     fixturePayment(orders[1], 102, "rejected");
     assert.equal((await hook(102)).status, 200);
     assert.equal(messages.length, 2);
