@@ -7,7 +7,7 @@ const { isRefundNotification, reconcileOrderRefund } = require("./lib/paymentRef
 const { passParticipation } = require("./lib/passParticipation");
 const { numberedPassTickets, accountDrawTickets } = require("./lib/drawNumbers");
 const { createDrawAccess, drawAccessUser } = require("./lib/drawAccess");
-const { transferFallback } = require("./lib/transferFallback");
+const { transferFallback, receiptSize, receiptFile, validateTransferMovement } = require("./lib/transferFallback");
 const dotenv = require("dotenv");
 dotenv.config();
 if (!/^(1|true|yes)$/i.test(String(process.env.HFC_SKIP_LOCAL_ENV || ""))) {
@@ -2488,7 +2488,7 @@ async function updateOrderPaymentStatus(orderId, paymentData = {}, { notify = fa
   return result;
 }
 
-async function completeOrderPayment(orderId, paymentData = {}) {
+async function completeOrderPayment(orderId, paymentData = {}, { verifiedTransfer = null } = {}) {
   let state;
   let order;
   let user;
@@ -2530,6 +2530,22 @@ async function completeOrderPayment(orderId, paymentData = {}) {
       throw error;
     }
     if (orderIsCancelledOrRefunded(order, state)) throw cancelledJapanFestOrderError();
+    if (verifiedTransfer) {
+      if (!validateTransferMovement(order, verifiedTransfer) ||
+          String(order.payment.paymentId) !== verifiedTransfer.rejectedPaymentId ||
+          (state.orders || []).some((row) => row.transferSettlement?.reference === verifiedTransfer.reference) ||
+          (state.payments || []).some((row) => String(row.paymentId) === verifiedTransfer.reference ||
+            (row.orderId === order.id && row.status === "approved")) ||
+          (state.settings || []).some((row) => row.id === "hfc-2026-automobile-panel-result") ||
+          !validEmail(user.email) || !userProfileCompleteForItems(user, items, state)) {
+        throw Object.assign(new Error("Orden, titular o abono requiere conciliación manual"), { status: 409 });
+      }
+      order.transferSettlement = { ...verifiedTransfer, verifiedAt: new Date().toISOString(), source: "mercadopago_activity" };
+      state.audit.push({
+        id: id("audit"), type: "transfer_settlement_confirmed", orderId,
+        paymentId: verifiedTransfer.reference, amount: verifiedTransfer.amount, createdAt: order.transferSettlement.verifiedAt
+      });
+    }
     if (order.mercadoPagoRefund?.status === "requires_review" &&
       !state.tickets.some((ticket) => ticket.orderId === order.id) &&
       !state.specialPasses.some((pass) => pass.orderId === order.id)) {
@@ -2682,7 +2698,16 @@ async function completeOrderPayment(orderId, paymentData = {}) {
 
   state = await readState();
   const finalOrder = state.orders.find((candidate) => candidate.id === order.id) || order;
-  if (!finalOrder.ticketEmailSentAt) {
+  let maySendTicketEmail = !finalOrder.ticketEmailSentAt;
+  if (maySendTicketEmail && finalOrder.transferSettlement) {
+    maySendTicketEmail = await updateState((nextState) => {
+      const fresh = nextState.orders.find((candidate) => candidate.id === order.id);
+      if (!fresh || fresh.ticketEmailSentAt || fresh.transferTicketEmailAttemptedAt) return false;
+      fresh.transferTicketEmailAttemptedAt = new Date().toISOString();
+      return true;
+    });
+  }
+  if (maySendTicketEmail) {
     if (isSpecialPassOrder) {
       await sendSpecialPassIssuedEmail({
         user,
@@ -2690,7 +2715,8 @@ async function completeOrderPayment(orderId, paymentData = {}) {
         pass: specialPasses[0],
         invoice,
         config: passConfig,
-        req: null
+        req: null,
+        requireDrawTickets: Boolean(finalOrder.transferSettlement)
       });
     } else {
       await sendTicketEmail({
@@ -3279,7 +3305,7 @@ async function sendEnrollmentInvitationEmail({ orderId, req = null, force = fals
   }
 }
 
-async function sendSpecialPassIssuedEmail({ user, order, pass, config, req = null, to = "" }) {
+async function sendSpecialPassIssuedEmail({ user, order, pass, config, req = null, to = "", requireDrawTickets = false }) {
   if (!user || !order || !pass) {
     const error = new Error("El Pase aun no está listo para enviar");
     error.status = 409;
@@ -3300,6 +3326,9 @@ async function sendSpecialPassIssuedEmail({ user, order, pass, config, req = nul
       state.sessions.push(access.session);
       drawToken = access.token;
     });
+  }
+  if (requireDrawTickets && !drawToken) {
+    throw Object.assign(new Error("Compra registrada. Conciliar los boletos antes de enviar un correo."), { status: 409 });
   }
   const rendered = renderPassParticipationEmail({
     name: user.name || nameFromEmail(user.email),
@@ -4082,6 +4111,107 @@ app.post("/api/orders/from-cart", async (req, res, next) => {
       paymentMode: preference.mode,
       mercadoPagoPublicKey: mercadoPagoInternalCheckoutEnabled() ? mercadoPagoPublicKey() : null
     });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post("/api/orders/:orderId/transfer-receipt",
+  express.raw({ limit: receiptSize, type: ["image/jpeg", "image/png", "application/pdf"] }), async (req, res, next) => {
+    res.set("Cache-Control", "private, no-store");
+    try {
+      if (storageMode() !== "postgres" || !mailProviderStatus().msGraph) {
+        return res.status(503).json({ message: "La carga no está disponible. Usa el correo de comprobantes." });
+      }
+      const type = req.get("content-type")?.split(";")[0].toLowerCase() || "";
+      const extension = receiptFile(type, req.body);
+      if (!extension) {
+        return res.status(415).json({ message: "Adjunta una imagen PNG/JPG o un PDF de hasta 2 MB." });
+      }
+
+      const receipt = await updateState((state) => {
+        const order = state.orders.find((candidate) => candidate.id === req.params.orderId);
+        if (!order) throw Object.assign(new Error("Orden no disponible"), { status: 404 });
+        const access = authorizeOrderAccess(req, state, order);
+        if (!["account", "checkout"].includes(access.type)) {
+          throw Object.assign(new Error("La carga requiere la sesión de esta compra"), { status: 401 });
+        }
+        if (order.transferReceipt) return { existing: true, status: order.transferReceipt.status };
+        const transfer = transferFallback(order);
+        if (!transfer || orderIsCancelledOrRefunded(order, state) || !/^order_[a-f0-9]{20}$/.test(order.id)) {
+          throw Object.assign(new Error("Esta orden no admite comprobantes por transferencia"), { status: 409 });
+        }
+        const record = { status: "attempting", receivedAt: new Date().toISOString(), rejectedPaymentId: order.payment.paymentId };
+        order.transferReceipt = record;
+        return { orderId: order.id, receivedAt: record.receivedAt, transfer };
+      });
+      if (receipt.existing) return res.status(202).json({ status: receipt.status });
+
+      let status = "unconfirmed";
+      try {
+        const result = await sendMail({
+          to: receipt.transfer.email,
+          subject: `[HFC web] Comprobante ${receipt.orderId}`,
+          text: [
+            "Archivo recibido directamente desde la sesión de la compra.",
+            `Orden vinculada por el servidor: ${receipt.orderId}`,
+            `Monto esperado: CLP ${receipt.transfer.amount}`,
+            "El archivo no acredita un abono. Revisar Mercado Pago antes de cambiar la venta."
+          ].join("\n"),
+          attachments: [{ filename: `comprobante.${extension}`, contentType: type, content: req.body }]
+        });
+        if (result.delivered === true && result.mode === "ms-graph") status = "accepted";
+      } catch { /* A lost acknowledgement must not cause a second delivery. */ }
+      await updateState((state) => {
+        const record = state.orders.find((order) => order.id === receipt.orderId)?.transferReceipt;
+        if (record?.receivedAt === receipt.receivedAt) record.status = status;
+      });
+      return res.status(202).json({ status });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+app.post("/api/backoffice/transferencias/:orderId/confirmar", async (req, res, next) => {
+  try {
+    res.set("Cache-Control", "private, no-store");
+    requireAdmin(req);
+    if (storageMode() !== "postgres" || !mailProviderStatus().msGraph) {
+      throw Object.assign(new Error("Conciliación no disponible"), { status: 503 });
+    }
+    const { reference, amount, creditedAt, verifiedInMercadoPago } = req.body || {};
+    const movement = { reference, amount, creditedAt };
+    const state = await readState();
+    const order = state.orders.find((row) => row.id === req.params.orderId);
+    if (typeof reference === "string" && order?.transferSettlement?.reference === reference && order.status === "paid") {
+      return res.json({ ok: true, alreadyRegistered: true, emailSent: Boolean(order.ticketEmailSentAt) });
+    }
+    if (verifiedInMercadoPago !== true || typeof reference !== "string" ||
+        !validateTransferMovement(order, movement) || orderIsCancelledOrRefunded(order, state)) {
+      throw Object.assign(new Error("Falta un abono conciliado con la orden"), { status: 409 });
+    }
+    const original = await getPayment(order.payment.paymentId);
+    if (String(original.id) !== String(order.payment.paymentId) ||
+        String(original.collector_id) !== "3656712806" || original.live_mode !== true ||
+        original.external_reference !== order.id || original.transaction_amount !== order.total ||
+        original.currency_id !== "CLP" || !["rejected", "cancelled"].includes(original.status) || isRefundNotification(original)) {
+      throw Object.assign(new Error("El cobro original cambió o no coincide"), { status: 409 });
+    }
+    const { rows: [availability] } = await getPostgresPool().query(`
+      select exists(select 1 from public.hfc_draw_numbering where prize_id = 'hfc-2026-automobile')
+        and not exists(select 1 from public.hfc_draw_results where prize_id = 'hfc-2026-automobile') as available
+    `);
+    if (!availability?.available) {
+      throw Object.assign(new Error("La numeración del sorteo no está disponible"), { status: 409 });
+    }
+    const result = await completeOrderPayment(order.id, {
+      provider: "mercadopago_transfer", paymentId: reference, status: "approved",
+      statusDetail: "verified_wallet_credit", transactionAmount: amount, currency: "CLP",
+      paidAt: new Date(creditedAt).toISOString(), externalReference: order.id
+    }, {
+      verifiedTransfer: { ...movement, rejectedPaymentId: String(order.payment.paymentId) }
+    });
+    res.json({ ok: true, orderId: order.id, emailSent: Boolean(result.order.ticketEmailSentAt) });
   } catch (error) {
     next(error);
   }

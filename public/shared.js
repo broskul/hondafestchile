@@ -815,6 +815,7 @@
         </div>${bankTransferDetails(order)}`,
         true
       );
+      bindTransferReceipt(statusElement, order);
       return;
     }
 
@@ -842,13 +843,70 @@
       ["N.º de cuenta", t.number], ["Monto", formatCurrency(t.amount)]
     ];
     const subject = encodeURIComponent("Comprobante de transferencia " + order.id);
+    const canUpload = localStorage.getItem(ACCOUNT_TOKEN_KEY) || sessionStorage.getItem(`hfc_pass_checkout:${order.id}`);
     return `<details style="margin-top:16px;">
       <summary><strong>Pagar por transferencia</strong></summary>
       <p>${rows.map(([k, v]) => `<strong>${k}:</strong> ${escapeHtml(v)}`).join("<br>")}</p>
       <p>Envía el comprobante a <strong>${escapeHtml(t.email)}</strong> e indica la orden <strong>${escapeHtml(order.id)}</strong> antes del ${escapeHtml(t.closes)}.</p>
       <p>Ticketera debe verificar el abono antes de confirmar la compra. Si transfieres, no vuelvas a pagar en línea.</p>
-      <a class="button secondary" href="mailto:${escapeHtml(t.email)}?subject=${subject}">Enviar comprobante</a>
+      ${canUpload ? `<div class="form-grid stacked-form">
+        <label>Comprobante JPG, PNG o PDF (máx. 2 MB) <input type="file" accept="image/jpeg,image/png,application/pdf" data-transfer-file></label>
+        <div class="status-actions">
+          <button class="button primary" type="button" data-transfer-upload>Subir comprobante</button>
+          <button class="button secondary" type="button" data-transfer-paste>Pegar imagen</button>
+        </div>
+        <p data-transfer-receipt-status role="status" aria-live="polite" hidden></p>
+      </div>` : ""}
+      <a class="button secondary" href="mailto:${escapeHtml(t.email)}?subject=${subject}">Enviar comprobante por correo</a>
     </details>`;
+  }
+
+  function bindTransferReceipt(panel, order) {
+    const input = $("[data-transfer-file]", panel);
+    if (!input) return;
+    const upload = $("[data-transfer-upload]", panel);
+    const paste = $("[data-transfer-paste]", panel);
+    const status = $("[data-transfer-receipt-status]", panel);
+    const report = (message) => { status.hidden = false; status.textContent = message; };
+
+    async function submit(file) {
+      if (upload.disabled) return;
+      if (!file || !["image/jpeg", "image/png", "application/pdf"].includes(file.type) || file.size > 2 * 1024 * 1024) {
+        report("Selecciona una imagen JPG/PNG o un PDF de hasta 2 MB.");
+        return;
+      }
+      upload.disabled = paste.disabled = input.disabled = true;
+      report("Enviando comprobante…");
+      try {
+        const result = await api(`/api/orders/${encodeURIComponent(order.id)}/transfer-receipt`, {
+          method: "POST", headers: { "Content-Type": file.type }, body: file
+        });
+        report(result.status === "accepted" ? "Comprobante recibido para revisión. La compra aún no está confirmada."
+          : "La recepción está por confirmar. No lo envíes de nuevo todavía.");
+      } catch (error) {
+        const validation = [401, 403, 404, 409, 413, 415, 503].includes(error.status);
+        report(validation ? error.message : "No pudimos confirmar la recepción. No lo envíes de nuevo todavía.");
+        if (validation) upload.disabled = paste.disabled = input.disabled = false;
+      }
+    }
+
+    upload.addEventListener("click", () => submit(input.files[0]));
+    paste.addEventListener("click", async () => {
+      try {
+        const items = await navigator.clipboard.read();
+        for (const item of items) {
+          const type = item.types.find((type) => ["image/png", "image/jpeg"].includes(type));
+          if (type) { await submit(await item.getType(type)); return; }
+        }
+      } catch { /* The browser may require the native paste shortcut. */ }
+      report("Pega la imagen con Ctrl+V o elige un archivo.");
+    });
+    input.closest("details").addEventListener("paste", (event) => {
+      const file = [...(event.clipboardData?.files || [])].find((file) => file.type.startsWith("image/"));
+      if (!file) return;
+      event.preventDefault();
+      submit(file);
+    });
   }
 
   function orderEventNameForSupport(order) {
